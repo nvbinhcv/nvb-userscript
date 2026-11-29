@@ -1116,12 +1116,12 @@
             let kmnNonce = null;
             const kmnKey = typeof actionName === 'string' ? kmnNonceKeyMap[actionName] : null;
             if (kmnKey) {
-                const kmnAssignmentIndex = html.search(/\\bKMN\\s*=/);
+                const kmnAssignmentIndex = html.search(/\bKMN\s*=/);
                 if (kmnAssignmentIndex >= 0) {
                     const kmnSource = html.slice(kmnAssignmentIndex);
-                    const nonceBlock = kmnSource.match(/["']?nonce["']?\\s*:\\s*\\{([^{}]*)\\}/i);
+                    const nonceBlock = kmnSource.match(/["']?nonce["']?\s*:\s*\{([^{}]*)\}/i);
                     if (nonceBlock) {
-                        const keyMatch = nonceBlock[1].match(new RegExp(`(?:["']?${kmnKey}["']?)\\\\s*:\\\\s*["']([^"']+)["']`));
+                        const keyMatch = nonceBlock[1].match(new RegExp(\`(?:["']?\${kmnKey}["']?)\\\\s*:\\\\s*["']([^"']+)["']\`));
                         if (keyMatch) kmnNonce = keyMatch[1];
                     }
                 }

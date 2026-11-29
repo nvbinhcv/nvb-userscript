@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name          HH3D Auto - v2.4.40
+// @name          HH3D Auto - v2.4.41
 // @namespace     hh3d-tool
-// @version       2.4.40
+// @version       2.4.41
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -1098,13 +1098,45 @@
                 }
             }
 
-            // 🆕 Sử dụng extractActionTokens để lấy tất cả action/security pairs
+            // Website Khoáng Mạch mới cung cấp nonce trong window.KMN.nonce,
+            // với key ngắn (list/enter/users/claim...) thay vì tên action AJAX.
+            const kmnNonceKeyMap = {
+                load_mines_by_type: 'list',
+                enter_mine: 'enter',
+                get_users_in_mine: 'users',
+                claim_mycred_reward: 'claim',
+                attack_user_in_mine: 'attack',
+                leave_mine: 'leave',
+                change_mine_owner: 'owner',
+                buy_item_khoang: 'buy',
+                refresh_attack_count: 'refresh',
+                check_and_display_reward: 'check',
+                claim_reward_km: 'reward'
+            };
+            let kmnNonce = null;
+            const kmnKey = typeof actionName === 'string' ? kmnNonceKeyMap[actionName] : null;
+            if (kmnKey) {
+                const kmnAssignmentIndex = html.search(/\\bKMN\\s*=/);
+                if (kmnAssignmentIndex >= 0) {
+                    const kmnSource = html.slice(kmnAssignmentIndex);
+                    const nonceBlock = kmnSource.match(/["']?nonce["']?\\s*:\\s*\\{([^{}]*)\\}/i);
+                    if (nonceBlock) {
+                        const keyMatch = nonceBlock[1].match(new RegExp(`(?:["']?${kmnKey}["']?)\\\\s*:\\\\s*["']([^"']+)["']`));
+                        if (keyMatch) kmnNonce = keyMatch[1];
+                    }
+                }
+            }
+
+            // 🆕 Sử dụng extractActionTokens làm phương án dự phòng cho action cũ
             console.log(`${logPrefix} 🔍 Bắt đầu tìm kiếm security cho action "${actionName}"...`);
             const actionTokens = extractActionTokens(html);
             // console.log(`${logPrefix} 📋 Đã extract được ${Object.keys(actionTokens).length} actions`);
 
-            // Tìm security cho action được yêu cầu
-            let nonce = actionTokens[actionName];
+            // Ưu tiên nonce theo cấu trúc KMN mới, sau đó fallback về cách trích xuất cũ
+            let nonce = kmnNonce || actionTokens[actionName];
+            if (kmnNonce) {
+                console.log(`${logPrefix} ✅ Lấy được security cho action "${actionName}" từ KMN.nonce["${kmnKey}"].`);
+            }
             if (url.includes('linh-thach')) {
                 nonce = extractRedeemNonce(html);
             }

@@ -1121,7 +1121,7 @@
                     const kmnSource = html.slice(kmnAssignmentIndex);
                     const nonceBlock = kmnSource.match(/["']?nonce["']?\s*:\s*\{([^{}]*)\}/i);
                     if (nonceBlock) {
-                        const keyMatch = nonceBlock[1].match(new RegExp(\`(?:["']?\${kmnKey}["']?)\\\\s*:\\\\s*["']([^"']+)["']\`));
+                        const keyMatch = nonceBlock[1].match(new RegExp("(?:[\"']?" + kmnKey + "[\"']?)\\s*:\\s*[\"']([^\"']+)[\"']"));
                         if (keyMatch) kmnNonce = keyMatch[1];
                     }
                 }

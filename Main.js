@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name          HH3D Auto - v2.4.45
+// @name          HH3D Auto - v2.4.46
 // @namespace     hh3d-tool
-// @version       2.4.45
+// @version       2.4.46
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -1232,6 +1232,7 @@
             // Danh sách tất cả nhiệm vụ mặc định
             const defaultTasks = {
                 diemdanh: { done: false },
+                vandap: { done: false },
                 thiluyen: { done: false, nextTime: null },
                 bicanh: { done: false, nextTime: null },
                 phucloi: { done: false, nextTime: null },
@@ -1349,11 +1350,11 @@
                 this.saveData();
 
                 // Trigger Hoạt Động Ngày khi cả 4 nhiệm vụ yêu cầu đã hoàn thành
-                if (['diemdanh', 'thiluyen', 'phucloi', 'hoangvuc'].includes(taskName)) {
+                if (['diemdanh', 'vandap', 'phucloi', 'hoangvuc'].includes(taskName)) {
                     setTimeout(() => {
                         if (typeof window.hh3dAutomatic !== 'undefined' && window.hh3dAutomatic) {
                             const auto = window.hh3dAutomatic;
-                            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'thiluyen']
+                            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'vandap']
                                 .filter(name => this.isTaskDone(accountId, name)).length;
                             const isHoatDongNgayDone = this.isTaskDone(accountId, 'hoatdongngay');
 
@@ -3917,7 +3918,7 @@
 
                     if (dataQuiz.data.completed) {
                         showNotification('Đã hoàn thành vấn đáp hôm nay.', 'success');
-                        taskTracker.markTaskDone(accountId, 'diemdanh');
+                        taskTracker.markTaskDone(accountId, 'vandap');
                         return;
                     }
 
@@ -3994,7 +3995,10 @@
                 const finalData = await finalResponse.json();
                 if (finalData.success && finalData.data) {
                     correctCount = finalData.data.correct_answers || correctCount;
-                    totalQuestions = finalData.data.questions.length || totalQuestions;
+                    totalQuestions = finalData.data.questions?.length || totalQuestions;
+                    if (finalData.data.completed === true || correctCount >= 5) {
+                        taskTracker.markTaskDone(accountId, 'vandap');
+                    }
                 }
 
                 showNotification(
@@ -4037,6 +4041,7 @@
             const data = await response.json();
 
             if (response.ok && data.success) {
+                taskTracker.markTaskDone(accountId, 'diemdanh');
                 showNotification(`Điểm danh: ${data.message} (${data.streak} ngày)`, 'success');
             } else {
                 showNotification(`Điểm danh: ${data.message || 'Lỗi không xác định'}`, 'warn');
@@ -9263,7 +9268,7 @@
                 return;
             }
 
-            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'thiluyen']
+            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'vandap']
                 .filter(name => taskTracker.isTaskDone(accountId, name)).length;
             if (completedCount < 3) {
                 console.log(`[HH3D Hoạt Động Ngày] Mới hoàn thành ${completedCount}/4 nhiệm vụ; cần ít nhất 3/4 để nhận rương 75%.`);
@@ -12259,7 +12264,7 @@
                 loadHH3DProfile().catch(() => { });
                 return;
             }
-            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'thiluyen']
+            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'vandap']
                 .filter(name => taskTracker.isTaskDone(this.accountId, name)).length;
             // Từ 3/4 nhiệm vụ đã đủ điều kiện nhận rương 75%; 4/4 sẽ nhận thêm rương 100%.
             if (completedCount >= 3) {

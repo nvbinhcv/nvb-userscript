@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.47
+// @name HH3D Auto - v2.4.48
 // @namespace     hh3d-tool
-// @version 2.4.47
+// @version 2.4.48
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -9048,15 +9048,22 @@
                 const pageData = (typeof unsafeWindow !== "undefined" && unsafeWindow.hh3dData)
                     ? unsafeWindow.hh3dData
                     : (window.hh3dData || {});
-                const token = pageData.securityToken
-                    || hData?.securityToken
-                    || await getSecurityToken(weburl + "nhiem-vu-hang-ngay?t=" + Date.now())
-                    || securityToken;
+                let token = pageData.securityToken || hData?.securityToken || securityToken;
                 const ajaxUrl = pageData.themeAjax || this.ajaxUrl;
 
+                // Không để bước lấy token chờ vô hạn khiến luồng nhận rương bị treo.
                 if (!token) {
-                    throw new Error("Không lấy được securityToken từ trang nhiệm vụ hằng ngày.");
+                    console.log("[HH3D Hoạt Động Ngày] Chưa có token, đang tải token từ trang nhiệm vụ...");
+                    token = await Promise.race([
+                        getSecurityToken(weburl + "nhiem-vu-hang-ngay?t=" + Date.now()),
+                        new Promise(resolve => setTimeout(() => resolve(null), 15000))
+                    ]) || securityToken;
                 }
+
+                if (!token) {
+                    throw new Error("Không lấy được securityToken sau 15 giây; chưa gửi yêu cầu nhận rương.");
+                }
+                console.log("[HH3D Hoạt Động Ngày] Đã có securityToken, chuẩn bị nhận " + stage + ".");
 
                 const bodyData = new URLSearchParams({
                     action: "103342f6",
@@ -9302,16 +9309,17 @@
             }
 
             console.log(`[HH3D Hoạt Động Ngày] Đã hoàn thành ${completedCount}/4 nhiệm vụ.`);
-            await getSecurityToken(weburl + 'nhiem-vu-hang-ngay?t');
 
-            // stage1 là rương 75%: nhận ngay khi đủ 3/4 nhiệm vụ.
-            let chest1 = this.dailyChestCount >= 1;
-            if (!chest1) chest1 = await this.getDailyChest("stage1");
+            // Luôn hỏi máy chủ trạng thái nhận rương; bộ đếm localStorage có thể cũ
+            // sau khi đổi profile/tài khoản hoặc cập nhật userscript.
+            console.log("[HH3D Hoạt Động Ngày] Kiểm tra/nhận rương 75% (stage1)...");
+            const chest1 = await this.getDailyChest("stage1");
 
-            // stage2 là rương 100%: chỉ nhận khi hoàn thành đủ 4/4 nhiệm vụ.
-            let chest2 = this.dailyChestCount >= 2;
-            if (completedCount >= 4 && !chest2) {
+            // Rương 100% chỉ được gửi yêu cầu khi đủ cả 4/4 nhiệm vụ.
+            let chest2 = false;
+            if (completedCount >= 4) {
                 await new Promise(r => setTimeout(r, 5000));
+                console.log("[HH3D Hoạt Động Ngày] Kiểm tra/nhận rương 100% (stage2)...");
                 chest2 = await this.getDailyChest("stage2");
             }
 

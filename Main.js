@@ -9005,48 +9005,64 @@
             } catch (e) { console.debug('[HH3D Hoạt Động Ngày] Không lưu được bộ đếm:', e); }
         }
 
-        // 📦 Lấy rương (Daily Chest)
+        // 📦 Lấy rương hoạt động ngày theo API của giao diện HH3D mới
         async getDailyChest(stage) {
             if (stage !== "stage1" && stage !== "stage2") {
-                console.error("Lỗi: Stage phải là 'stage1' hoặc 'stage2'.");
+                console.error("[HH3D Hoạt Động Ngày] Stage không hợp lệ:", stage);
                 return false;
             }
 
-            const bodyData = new URLSearchParams({
-                action: hData?.act?.hdnReward || "daily_activity_reward",
-                stage: stage,
-                security_token: hData?.securityToken || securityToken // thêm token vào đây
-            });
-
-            console.log(`📦 Đang nhận rương ${stage} với dữ liệu:`, bodyData.toString());
             try {
-                const response = await fetch(this.ajaxUrl, {
+                // hh3dData được website khai báo trong MAIN world; ưu tiên cấu hình/token của trang.
+                const pageData = (typeof unsafeWindow !== "undefined" && unsafeWindow.hh3dData)
+                    ? unsafeWindow.hh3dData
+                    : (window.hh3dData || {});
+                const token = pageData.securityToken
+                    || hData?.securityToken
+                    || await getSecurityToken(weburl + "nhiem-vu-hang-ngay?t=" + Date.now())
+                    || securityToken;
+                const ajaxUrl = pageData.themeAjax || this.ajaxUrl;
+
+                if (!token) {
+                    throw new Error("Không lấy được securityToken từ trang nhiệm vụ hằng ngày.");
+                }
+
+                const bodyData = new URLSearchParams({
+                    action: "103342f6",
+                    stage,
+                    security_token: token
+                });
+
+                console.log(`[HH3D Hoạt Động Ngày] Đang gửi yêu cầu nhận ${stage}...`);
+                const response = await fetch(ajaxUrl, {
+                    method: "POST",
                     credentials: "include",
                     headers: {
-                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:142.0) Gecko/20100101 Firefox/142.0",
                         "Accept": "*/*",
-                        "Accept-Language": "vi,en-US;q=0.5",
                         "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                         "X-Requested-With": "XMLHttpRequest"
                     },
-                    body: bodyData,
-                    method: "POST",
-                    mode: "cors"
+                    body: bodyData
                 });
 
                 const data = await response.json();
-                if (data.success || data.data.message === "Đạo hữu đã nhận phần thưởng này rồi.") {
-                    this.dailyChestCount = Math.min(2, Math.max(this.dailyChestCount + 1, stage === 'stage1' ? 1 : this.dailyChestCount));
+                const message = data?.data?.message || data?.message || data?.data?.msg || "";
+                const alreadyClaimed = /đã nhận (?:rương|phần thưởng) này rồi/i.test(String(message));
+
+                if (response.ok && (data?.success === true || alreadyClaimed)) {
+                    this.dailyChestCount = Math.min(2, Math.max(this.dailyChestCount, stage === "stage1" ? 1 : 2));
                     this.saveActivityCounters();
+                    console.log(`[HH3D Hoạt Động Ngày] ${stage} ${alreadyClaimed ? "đã được nhận từ trước" : "nhận thành công"}.`);
                     return true;
-                } else {
-                    console.error(`Lỗi khi nhận rương ${stage}:`, JSON.stringify(data));
-                    showNotification(`❌ Lỗi nhận rương hàng ngày: ${data.data.message || data.message || JSON.stringify(data)}`, "error");
-                    return false;
                 }
+
+                const detail = message || data?.message || JSON.stringify(data);
+                console.error(`[HH3D Hoạt Động Ngày] Nhận ${stage} thất bại:`, data);
+                showNotification(`❌ Nhận rương ${stage} thất bại: ${detail}`, "error");
+                return false;
             } catch (error) {
-                console.error(`Lỗi khi lấy rương ${stage}:`, error);
-                showNotification(`❌ Lỗi khi lấy rương ${stage}: ${error.message || JSON.stringify(error)}`, "error");
+                console.error(`[HH3D Hoạt Động Ngày] Lỗi nhận ${stage}:`, error);
+                showNotification(`❌ Lỗi nhận rương ${stage}: ${error?.message || String(error)}`, "error");
                 return false;
             }
         }

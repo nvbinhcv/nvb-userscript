@@ -1351,14 +1351,12 @@
                     setTimeout(() => {
                         if (typeof window.hh3dAutomatic !== 'undefined' && window.hh3dAutomatic) {
                             const auto = window.hh3dAutomatic;
-                            const isHoangVucDone = this.isTaskDone(accountId, 'hoangvuc');
-                            const isPhucLoiDone = this.isTaskDone(accountId, 'phucloi');
-                            const isDiemDanhDone = this.isTaskDone(accountId, 'diemdanh');
-                            const isThiluyenDone = this.isTaskDone(accountId, 'thiluyen');
+                            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'thiluyen']
+                                .filter(name => this.isTaskDone(accountId, name)).length;
                             const isHoatDongNgayDone = this.isTaskDone(accountId, 'hoatdongngay');
 
-                            if (isHoangVucDone && isPhucLoiDone && isDiemDanhDone && isThiluyenDone && !isHoatDongNgayDone) {
-                                console.log('[Auto Trigger] Phát hiện cả 4 nhiệm vụ (Hoang Vực, Phúc Lợi, Điểm Danh, Thí Luyện) đã hoàn thành! Kích hoạt ngay Hoạt Động Ngày...');
+                            if (completedCount >= 3 && !isHoatDongNgayDone) {
+                                console.log(`[Auto Trigger] Đã hoàn thành ${completedCount}/4 nhiệm vụ. Kích hoạt kiểm tra rương Hoạt Động Ngày...`);
                                 auto.scheduleHoatDongNgay();
                             }
                         }
@@ -9262,28 +9260,46 @@
                 showNotification("✅ Hoạt động ngày hôm nay đã hoàn thành!", "success");
                 return;
             }
-            console.log("Bắt đầu nhận rương hoạt động ngày...");
-            await getSecurityToken(weburl + 'nhiem-vu-hang-ngay?t');
-            const chest1 = await this.getDailyChest("stage1");
-            await new Promise(r => setTimeout(r, 5000)); // Delay 5s giữa 2 rương
-            const chest2 = await this.getDailyChest("stage2");
-            const spin = await this.spinLottery();
 
-            // Tự kiểm tra và nhận lượt Khắc Trận Văn VIP mỗi lần chạy Hoạt Động Ngày.
-            // Endpoint trả về thông báo đã nhận nếu lượt hôm nay đã được nhận trước đó.
+            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'thiluyen']
+                .filter(name => taskTracker.isTaskDone(accountId, name)).length;
+            if (completedCount < 3) {
+                console.log(`[HH3D Hoạt Động Ngày] Mới hoàn thành ${completedCount}/4 nhiệm vụ; cần ít nhất 3/4 để nhận rương 75%.`);
+                return;
+            }
+
+            console.log(`[HH3D Hoạt Động Ngày] Đã hoàn thành ${completedCount}/4 nhiệm vụ.`);
+            await getSecurityToken(weburl + 'nhiem-vu-hang-ngay?t');
+
+            // stage1 là rương 75%: nhận ngay khi đủ 3/4 nhiệm vụ.
+            let chest1 = this.dailyChestCount >= 1;
+            if (!chest1) chest1 = await this.getDailyChest("stage1");
+
+            // stage2 là rương 100%: chỉ nhận khi hoàn thành đủ 4/4 nhiệm vụ.
+            let chest2 = this.dailyChestCount >= 2;
+            if (completedCount >= 4 && !chest2) {
+                await new Promise(r => setTimeout(r, 5000));
+                chest2 = await this.getDailyChest("stage2");
+            }
+
+            // Chỉ quay vòng quay và đánh dấu hoàn tất khi đã đủ 4/4 và nhận đủ rương.
+            let spin = true;
+            if (completedCount >= 4) spin = await this.spinLottery();
+
             console.log("[VIP] Đang kiểm tra lượt Khắc Trận Văn để tự nhận...");
             await this.claimDailyTurns();
 
-            // Không để lỗi đối tượng Pháp Tướng chưa được khởi tạo làm dừng các tác vụ ngày.
             if (typeof khactran !== 'undefined' && khactran && typeof khactran.autoActivateSeal === 'function') {
                 await khactran.autoActivateSeal();
             }
 
-            if (chest1 && chest2 && spin) {
+            if (completedCount >= 4 && chest1 && chest2 && spin) {
                 taskTracker.markTaskDone(accountId, "hoatdongngay");
                 showNotification("✅ Hoàn thành hoạt động ngày + vòng quay phúc vận", "success");
+            } else if (chest1 && completedCount === 3) {
+                console.log("[HH3D Hoạt Động Ngày] Đã nhận rương 75%; sẽ tự nhận rương 100% khi đủ 4/4 nhiệm vụ.");
             }
-            loadHH3DProfile().catch(() => { }); // Cập nhật lại thông tin sau khi hoàn thành hoạt động ngày
+            loadHH3DProfile().catch(() => { });
         }
     }
 

@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name          HH3D Auto - v2.4.46
+// @name HH3D Auto - v2.4.47
 // @namespace     hh3d-tool
-// @version       2.4.46
+// @version 2.4.47
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -741,10 +741,36 @@
             let hh3dData = {};
 
             // ⭐ BƯỚC 1: Lấy hh3dData mặc định từ HTML
-            const hh3dMatch = html.match(/var\s+hh3dData\s*=\s*({[^}]+})/);
-            if (hh3dMatch) {
+            const hh3dStartMatch = /var\s+hh3dData\s*=\s*/.exec(html);
+            if (hh3dStartMatch) {
                 try {
-                    hh3dData = JSON.parse(hh3dMatch[1]);
+                    // Đọc trọn object theo cặp ngoặc nhọn, không dừng ở dấu } lồng bên trong.
+                    const objectStart = html.indexOf('{', hh3dStartMatch.index + hh3dStartMatch[0].length);
+                    if (objectStart < 0) throw new Error('Không tìm thấy dấu { mở đầu hh3dData');
+                    let depth = 0;
+                    let quote = null;
+                    let escaped = false;
+                    let objectEnd = -1;
+                    for (let i = objectStart; i < html.length; i++) {
+                        const ch = html[i];
+                        if (quote) {
+                            if (escaped) escaped = false;
+                            else if (ch === '\\\\') escaped = true;
+                            else if (ch === quote) quote = null;
+                            continue;
+                        }
+                        if (ch === '"' || ch === "'" || ch === '`') {
+                            quote = ch;
+                            continue;
+                        }
+                        if (ch === '{') depth++;
+                        else if (ch === '}' && --depth === 0) {
+                            objectEnd = i + 1;
+                            break;
+                        }
+                    }
+                    if (objectEnd < 0) throw new Error('Object hh3dData không đóng đủ dấu ngoặc nhọn');
+                    hh3dData = JSON.parse(html.slice(objectStart, objectEnd));
                     //console.log('✅ Đã parse hh3dData mặc định:', Object.keys(hh3dData));
                 } catch (e) {
                     console.log('⚠️ Không thể parse hh3dData từ HTML:', e.message);

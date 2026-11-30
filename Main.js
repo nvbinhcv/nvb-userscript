@@ -5509,8 +5509,19 @@
             return number < 1e12 ? number * 1000 : number;
         }
 
-        // Luôn hỏi endpoint của trang để lấy mốc tấn công kế tiếp; không tự tính theo VIP.
-        async hvFetchNextAttackTime() {
+        // Ưu tiên mốc nextAttackMs do chính trang Hoang Vực cung cấp.
+        // Chỉ gọi bossTimer dự phòng khi HTML không có timestamp hợp lệ; tuyệt đối không tự tính theo VIP.
+        async hvFetchNextAttackTime(refreshPage = false) {
+            let context = this._hvContext;
+            if (refreshPage || !context) {
+                context = await this.getHoangVucData(weburl + 'hoang-vuc', Boolean(refreshPage));
+            }
+
+            const pageTimestamp = this.hvNormalizeTimestamp(
+                context?.nextAttackMs ?? context?.hv2?.nextAttackMs
+            );
+            if (pageTimestamp !== null) return pageTimestamp;
+
             const payload = new URLSearchParams({
                 action: this.getHoangVucAction('bossTimer', 'get_next_attack_time')
             });
@@ -5525,7 +5536,7 @@
                 result.data ?? result.next_attack_time ?? result.nextAttackTime
             );
             if (timestamp === null) {
-                throw new Error('Hoang Vực: API thời gian không trả về timestamp hợp lệ (' + JSON.stringify(result) + ').');
+                throw new Error('Hoang Vực: trang và API thời gian đều không trả về timestamp hợp lệ (' + JSON.stringify(result) + ').');
             }
             return timestamp;
         }
@@ -6140,7 +6151,8 @@
             const nextTime = await this.hvFetchNextAttackTime();
             const serverNow = this.hvNow(context);
             if (serverNow >= nextTime) {
-                await new Promise(resolve => setTimeout(resolve, 500));
+                // Countdown đã kết thúc: chờ thêm đúng 1 giây rồi mới gửi lượt đánh tiếp theo.
+                await new Promise(resolve => setTimeout(resolve, 1000));
                 if (await this.attackHoangVucBoss(boss.id, nonce)) {
                     const latestRemaining = this._hvContext?.remainingAttacks;
                     if (latestRemaining === 0 || (!Number.isInteger(latestRemaining) && remainingAttacks <= 1)) {
@@ -6163,7 +6175,8 @@
                     // Đánh xong phải hỏi lại website vì cooldown thực tế có thể thay đổi.
                     // Không dùng hằng số VIP 07:33 / thường 15:02 nữa.
                     await new Promise(resolve => setTimeout(resolve, 350));
-                    const refreshedNextTime = await this.hvFetchNextAttackTime();
+                    // Sau khi đánh, tải lại HTML để lấy nextAttackMs/serverMs mới nhất từ website.
+                    const refreshedNextTime = await this.hvFetchNextAttackTime(true);
                     taskTracker.adjustTaskTime(accountId, 'hoangvuc', refreshedNextTime);
                     const cooldownMs = Math.max(1000, refreshedNextTime - Date.now());
                     countdownTimer.set('hoangvuc', cooldownMs);

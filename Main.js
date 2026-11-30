@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name          HH3D Auto - v2.4.44
+// @name          HH3D Auto - v2.4.45
 // @namespace     hh3d-tool
-// @version       2.4.44
+// @version       2.4.45
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -750,7 +750,9 @@
                     console.log('⚠️ Không thể parse hh3dData từ HTML:', e.message);
                 }
             } else {
-                console.log('⚠️ Không tìm thấy hh3dData trong HTML');
+                // Một số trang mới không nhúng "var hh3dData" trong HTML;
+                // dữ liệu có thể được tạo ở MAIN world hoặc token được đọc riêng.
+                console.debug('ℹ️ HTML không có khai báo var hh3dData; tiếp tục dùng nguồn token/AJAX dự phòng.');
             }
 
             // ⭐ BƯỚC 2: Lấy k và d từ HTML nếu không được truyền vào
@@ -8985,7 +8987,7 @@
     //==================================
     class HoatDongNgay {
         constructor() {
-            this.ajaxUrl = weburl + "/wp-content/themes/halimmovies-child/hh3d-ajax.php";
+            this.ajaxUrl = weburl.replace(/\/+$/, "") + "/wp-content/themes/halimmovies-child/hh3d-ajax.php";
             this.counterDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
             this.counterStorageKey = `hh3d_activity_counters_${this.counterDate}`;
             let saved = {};

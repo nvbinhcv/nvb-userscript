@@ -6178,7 +6178,7 @@
                     // Sau khi đánh, tải lại HTML để lấy nextAttackMs/serverMs mới nhất từ website.
                     const refreshedNextTime = await this.hvFetchNextAttackTime(true);
                     taskTracker.adjustTaskTime(accountId, 'hoangvuc', refreshedNextTime);
-                    const cooldownMs = Math.max(1000, refreshedNextTime - Date.now());
+                    const cooldownMs = Math.max(1000, refreshedNextTime - this.hvNow(this._hvContext));
                     countdownTimer.set('hoangvuc', cooldownMs);
                     console.log(`${this.logPrefix} 🕒 Website trả thời điểm đánh tiếp: ${new Date(refreshedNextTime).toLocaleTimeString('vi-VN')} (còn ${Math.ceil(cooldownMs / 1000)} giây). Đã cập nhật đồng hồ panel.`);
                     return true;

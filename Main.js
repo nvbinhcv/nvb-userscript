@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name          HH3D Auto - v2.4.43
+// @name          HH3D Auto - v2.4.44
 // @namespace     hh3d-tool
-// @version       2.4.43
+// @version       2.4.44
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -12257,13 +12257,11 @@
                 loadHH3DProfile().catch(() => { });
                 return;
             }
-            const isHoangVucDone = taskTracker.isTaskDone(this.accountId, 'hoangvuc');
-            const isPhucLoiDone = taskTracker.isTaskDone(this.accountId, 'phucloi');
-            const isDiemDanhDone = taskTracker.isTaskDone(this.accountId, 'diemdanh');
-            const isThiluyenDone = taskTracker.isTaskDone(this.accountId, 'thiluyen');
-            // const isLuanVoDone = taskTracker.isTaskDone(this.accountId, 'luanvo');
-            if (isHoangVucDone && isPhucLoiDone && isDiemDanhDone && isThiluyenDone) {
-                console.log("[Auto] Điều kiện đã đủ, đang thực hiện Hoạt Động Ngày...");
+            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'thiluyen']
+                .filter(name => taskTracker.isTaskDone(this.accountId, name)).length;
+            // Từ 3/4 nhiệm vụ đã đủ điều kiện nhận rương 75%; 4/4 sẽ nhận thêm rương 100%.
+            if (completedCount >= 3) {
+                console.log(`[Auto] Đã hoàn thành ${completedCount}/4 nhiệm vụ, đang thực hiện Hoạt Động Ngày...`);
                 try {
                     await hoatdongngay.doHoatDongNgay();
                     if (this.hoatdongngayTimeout) clearTimeout(this.hoatdongngayTimeout);

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name HH3D Auto - v2.4.53
 // @namespace     hh3d-tool
-// @version 2.4.53
+// @version 2.4.54
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -2797,7 +2797,9 @@
             `;
 
             case 'khoangmach': {
-                const _savedRewardMode = localStorage.getItem('khoangmach_reward_mode') || 'any';
+                const _storedRewardMode = localStorage.getItem('khoangmach_reward_mode') || 'any';
+                // Chuyển lựa chọn cũ 110% sang mức 120% sau khi khôi phục đúng các mốc thưởng.
+                const _savedRewardMode = _storedRewardMode === '110' ? '120' : _storedRewardMode;
                 const _savedRewardTime = localStorage.getItem('khoangmach_reward_time') || 'max';
                 const _savedDailyTuViMode = localStorage.getItem('khoangmach_daily_tuvi_mode') || '100';
                 return `
@@ -2815,8 +2817,9 @@
                     <div class="settings-option">
                         <label for="khoangmach-reward-mode">Chế độ Nhận Thưởng:</label>
                         <select id="khoangmach-reward-mode" class="settings-select">
-                            <option value="110" ${_savedRewardMode === '110' ? 'selected' : ''}>110%</option>
+                            <option value="120" ${_savedRewardMode === '120' ? 'selected' : ''}>120%</option>
                             <option value="100" ${_savedRewardMode === '100' ? 'selected' : ''}>100%</option>
+                            <option value="50" ${_savedRewardMode === '50' ? 'selected' : ''}>50%</option>
                             <option value="20" ${_savedRewardMode === '20' ? 'selected' : ''}>20%</option>
                             <option value="any" ${_savedRewardMode === 'any' ? 'selected' : ''}>Bất kỳ</option>
                         </select>
@@ -8314,9 +8317,11 @@
                     canClaim = true;
                 } else if (rewardMode === "20" && bonus >= 20) {
                     canClaim = true;
+                } else if (rewardMode === "50" && bonus >= 50) {
+                    canClaim = true;
                 } else if (rewardMode === "100" && bonus >= 100) {
                     canClaim = true;
-                } else if (rewardMode === "110" && bonus === 110) {
+                } else if (rewardMode === "120" && bonus >= 120) {
                     canClaim = true;
                 }
 

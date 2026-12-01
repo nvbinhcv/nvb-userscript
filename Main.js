@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.48
+// @name HH3D Auto - v2.4.49
 // @namespace     hh3d-tool
-// @version 2.4.48
+// @version 2.4.49
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -9036,6 +9036,58 @@
             } catch (e) { console.debug('[HH3D Hoạt Động Ngày] Không lưu được bộ đếm:', e); }
         }
 
+        // Đọc tiến độ từ dữ liệu do chính website tạo, không phụ thuộc localStorage của userscript.
+        async getWebsiteProgress(accountId) {
+            const parseProgress = (source) => {
+                const data = source && (source.hh3dNvQuick || source);
+                const count = Number(data?.doneCount);
+                if (Number.isFinite(count) && count >= 0 && count <= 4) {
+                    return { doneCount: Math.floor(count), totalProgress: Number(data.totalProgress) || 0, source: 'hh3dNvQuick' };
+                }
+                return null;
+            };
+
+            try {
+                const liveData = (typeof unsafeWindow !== 'undefined' && unsafeWindow.hh3dNvQuick)
+                    ? unsafeWindow.hh3dNvQuick
+                    : window.hh3dNvQuick;
+                const liveProgress = parseProgress(liveData);
+                if (liveProgress) {
+                    console.log(`[HH3D Hoạt Động Ngày] Tiến độ website: ${liveProgress.doneCount}/4 (đọc trực tiếp).`);
+                    return liveProgress;
+                }
+            } catch (e) {
+                console.debug('[HH3D Hoạt Động Ngày] Chưa đọc được tiến độ trực tiếp:', e);
+            }
+
+            try {
+                const pageUrl = weburl.replace(/\\/+$/, '') + '/nhiem-vu-hang-ngay?hh3d_auto_check=' + Date.now();
+                const response = await fetch(pageUrl, { credentials: 'include', cache: 'no-store' });
+                if (response.ok) {
+                    const html = await response.text();
+                    const block = html.match(/(?:window\\.)?hh3dNvQuick\\s*=\\s*\\{([\\s\\S]*?)\\}\\s*;/);
+                    if (block) {
+                        const countMatch = block[1].match(/doneCount\\s*:\\s*(\\d+)/);
+                        const progressMatch = block[1].match(/totalProgress\\s*:\\s*(\\d+(?:\\.\\d+)?)/);
+                        if (countMatch) {
+                            const count = Math.min(4, Math.max(0, Number(countMatch[1])));
+                            const progress = { doneCount: count, totalProgress: progressMatch ? Number(progressMatch[1]) : count * 25, source: 'daily-page' };
+                            console.log(`[HH3D Hoạt Động Ngày] Tiến độ website: ${progress.doneCount}/4 (đọc từ trang nhiệm vụ).`);
+                            return progress;
+                        }
+                    }
+                }
+                console.warn('[HH3D Hoạt Động Ngày] Trang nhiệm vụ không có dữ liệu hh3dNvQuick hợp lệ.');
+            } catch (e) {
+                console.warn('[HH3D Hoạt Động Ngày] Không tải được tiến độ website, tạm dùng TaskTracker:', e);
+            }
+
+            const fallbackCount = ['hoangvuc', 'phucloi', 'diemdanh', 'vandap']
+                .filter(name => taskTracker.isTaskDone(accountId, name)).length;
+            console.warn(`[HH3D Hoạt Động Ngày] Dùng tiến độ dự phòng TaskTracker: ${fallbackCount}/4.`);
+            return { doneCount: fallbackCount, totalProgress: fallbackCount * 25, source: 'TaskTracker-fallback' };
+        }
+
         // 📦 Lấy rương hoạt động ngày theo API của giao diện HH3D mới
         async getDailyChest(stage) {
             if (stage !== "stage1" && stage !== "stage2") {
@@ -9295,20 +9347,14 @@
 
         // 🏆 Thực hiện toàn bộ hoạt động ngày
         async doHoatDongNgay() {
-            if (taskTracker.isTaskDone(accountId, "hoatdongngay")) {
-                console.log("Hoạt động ngày hôm nay đã hoàn thành, bỏ qua...");
-                showNotification("✅ Hoạt động ngày hôm nay đã hoàn thành!", "success");
-                return;
-            }
-
-            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'vandap']
-                .filter(name => taskTracker.isTaskDone(accountId, name)).length;
+            const progress = await this.getWebsiteProgress(accountId);
+            const completedCount = progress.doneCount;
             if (completedCount < 3) {
-                console.log(`[HH3D Hoạt Động Ngày] Mới hoàn thành ${completedCount}/4 nhiệm vụ; cần ít nhất 3/4 để nhận rương 75%.`);
+                console.log(`[HH3D Hoạt Động Ngày] Website mới hoàn thành ${completedCount}/4 nhiệm vụ; cần ít nhất 3/4 để nhận rương 75%.`);
                 return;
             }
 
-            console.log(`[HH3D Hoạt Động Ngày] Đã hoàn thành ${completedCount}/4 nhiệm vụ.`);
+            console.log(`[HH3D Hoạt Động Ngày] Website xác nhận ${completedCount}/4 nhiệm vụ (nguồn: ${progress.source}).`);
 
             // Luôn hỏi máy chủ trạng thái nhận rương; bộ đếm localStorage có thể cũ
             // sau khi đổi profile/tài khoản hoặc cập nhật userscript.
@@ -12291,15 +12337,15 @@
         }
 
         async scheduleHoatDongNgay() {
+            const progress = await hoatdongngay.getWebsiteProgress(this.accountId);
+            const completedCount = progress.doneCount;
             const isDone = taskTracker.isTaskDone(this.accountId, 'hoatdongngay');
-            if (isDone) {
-                console.log("[Auto] Hoạt Động Ngày đã hoàn thành, không cần lên lịch.");
+            if (isDone && completedCount < 4) {
+                console.log("[Auto] TaskTracker đã đánh dấu hoàn tất; giữ nguyên trạng thái và bỏ qua.");
                 if (this.hoatdongngayTimeout) clearTimeout(this.hoatdongngayTimeout);
-                loadHH3DProfile().catch(() => { });
                 return;
             }
-            const completedCount = ['hoangvuc', 'phucloi', 'diemdanh', 'vandap']
-                .filter(name => taskTracker.isTaskDone(this.accountId, name)).length;
+            // Tiến độ website là nguồn chính; không dùng bộ đếm localStorage riêng của userscript.
             // Từ 3/4 nhiệm vụ đã đủ điều kiện nhận rương 75%; 4/4 sẽ nhận thêm rương 100%.
             if (completedCount >= 3) {
                 console.log(`[Auto] Đã hoàn thành ${completedCount}/4 nhiệm vụ, đang thực hiện Hoạt Động Ngày...`);

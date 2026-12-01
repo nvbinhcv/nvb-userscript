@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.51
+// @name HH3D Auto - v2.4.52
 // @namespace     hh3d-tool
-// @version 2.4.51
+// @version 2.4.52
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -2386,13 +2386,20 @@
             });
         });
 
-        // Gắn sự kiện cho các settings button
-        document.querySelectorAll('.quest-settings-btn').forEach(button => {
-            const taskId = button.getAttribute('data-task');
-            button.addEventListener('click', () => {
+        // Settings buttons dùng event delegation để không bị mất sự kiện
+        // khi danh sách nhiệm vụ được dựng lại sau khi load profile.
+        if (!document.documentElement.dataset.hh3dSettingsDelegated) {
+            document.documentElement.dataset.hh3dSettingsDelegated = '1';
+            document.addEventListener('click', (event) => {
+                const button = event.target.closest('.quest-settings-btn');
+                if (!button) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const taskId = button.getAttribute('data-task');
+                console.log('[HH3D Settings] Mở cài đặt nhiệm vụ:', taskId);
                 showQuestSettings(taskId);
-            });
-        });
+            }, true);
+        }
 
         // Gắn sự kiện toggle tối ưu hóa sát thương Hoang Vực
         const damageToggleBtn = document.querySelector('.hoangvuc-damage-toggle');
@@ -2526,18 +2533,27 @@
     // HIỂN THỊ UNIFIED SETTINGS MODAL
     // ===============================================
     function showQuestSettings(taskId) {
-        // Tạo modal nếu chưa tồn tại
-        let modal = document.getElementById('unified-settings-modal');
-        if (!modal) {
-            modal = createUnifiedSettingsModal();
-            document.body.appendChild(modal);
+        try {
+            // Tạo modal nếu chưa tồn tại
+            let modal = document.getElementById('unified-settings-modal');
+            if (!modal) {
+                modal = createUnifiedSettingsModal();
+                document.body.appendChild(modal);
+            }
+
+            const selectedTask = taskId || 'general';
+            // Render nội dung tab trước, sau đó mới bật modal để tránh lỗi timing.
+            switchSettingsTab(selectedTask);
+            modal.style.display = 'flex';
+            modal.style.visibility = 'visible';
+            modal.style.opacity = '1';
+
+            console.log('[HH3D Settings] Đã render tab:', selectedTask,
+                '| content:', !!document.querySelector('#settings-content .settings-section'));
+        } catch (error) {
+            console.error('[HH3D Settings] Không thể mở tab cài đặt:', error);
+            showNotification('Không mở được cài đặt nhiệm vụ. Xem Console để biết lỗi.', 'error', 3000);
         }
-
-        // Chuyển đến tab tương ứng (mặc định tab Chung)
-        switchSettingsTab(taskId || 'general');
-
-        // Hiển thị modal
-        modal.style.display = 'flex';
     }
 
     // ===============================================

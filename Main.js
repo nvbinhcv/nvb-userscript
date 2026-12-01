@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.52
+// @name HH3D Auto - v2.4.53
 // @namespace     hh3d-tool
-// @version 2.4.52
+// @version 2.4.53
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -3050,6 +3050,9 @@
                 const buyThuy = localStorage.getItem('muaLinhDuoc_buyThuy') === 'true'; // mặc định false
                 const buyHoa = localStorage.getItem('muaLinhDuoc_buyHoa') !== 'false'; // mặc định true
                 const buyTho = localStorage.getItem('muaLinhDuoc_buyTho') === 'true'; // mặc định false
+                const buyLinhPhongThao = localStorage.getItem('muaLinhDuoc_buyLinhPhongThao') === 'true'; // mặc định false
+                const buyHuyenVanThao = localStorage.getItem('muaLinhDuoc_buyHuyenVanThao') === 'true'; // mặc định false
+                const buyThienDeThao = localStorage.getItem('muaLinhDuoc_buyThienDeThao') === 'true'; // mặc định false
                 return `
                 <div class="settings-section">
                     <h3>Cài đặt Mua Linh Dược & Gói Ngày</h3>
@@ -3085,8 +3088,20 @@
                                 <input type="checkbox" id="mualinhduoc-buy-tho" ${buyTho ? 'checked' : ''}>
                                 <span style="color:#ca8a04">⛰️ Linh Dược Thổ</span>
                             </label>
+                            <label class="settings-checkbox-label" style="display:flex;align-items:center;gap:6px">
+                                <input type="checkbox" id="mualinhduoc-buy-linh-phong-thao" ${buyLinhPhongThao ? 'checked' : ''}>
+                                <span style="color:#a3e635">🍃 Linh Phong Thảo (188 Tiên Ngọc)</span>
+                            </label>
+                            <label class="settings-checkbox-label" style="display:flex;align-items:center;gap:6px">
+                                <input type="checkbox" id="mualinhduoc-buy-huyen-van-thao" ${buyHuyenVanThao ? 'checked' : ''}>
+                                <span style="color:#c4b5fd">☁️ Huyền Vân Thảo (388 Tiên Ngọc)</span>
+                            </label>
+                            <label class="settings-checkbox-label" style="display:flex;align-items:center;gap:6px">
+                                <input type="checkbox" id="mualinhduoc-buy-thien-de-thao" ${buyThienDeThao ? 'checked' : ''}>
+                                <span style="color:#fbbf24">✨ Thiên Đế Thảo (688 Tiên Ngọc)</span>
+                            </label>
                         </div>
-                        <p class="settings-description" style="margin-top:8px">Mặc định nếu chưa cấu hình: <b>Gói ngày, Kim, Hỏa</b>.</p>
+                        <p class="settings-description" style="margin-top:8px">Mặc định nếu chưa cấu hình: <b>Gói ngày, Kim, Hỏa</b>. Ba loại thảo dược cao cấp mặc định tắt; chỉ mua khi bạn chủ động tích chọn và mặt hàng đã mở bán/chưa mua trong ngày.</p>
                     </div>
                 </div>
             `;
@@ -3624,6 +3639,9 @@
                     const buyThuy = document.getElementById('mualinhduoc-buy-thuy')?.checked ?? false;
                     const buyHoa = document.getElementById('mualinhduoc-buy-hoa')?.checked ?? true;
                     const buyTho = document.getElementById('mualinhduoc-buy-tho')?.checked ?? false;
+                    const buyLinhPhongThao = document.getElementById('mualinhduoc-buy-linh-phong-thao')?.checked ?? false;
+                    const buyHuyenVanThao = document.getElementById('mualinhduoc-buy-huyen-van-thao')?.checked ?? false;
+                    const buyThienDeThao = document.getElementById('mualinhduoc-buy-thien-de-thao')?.checked ?? false;
 
                     localStorage.setItem('muaLinhDuoc_buyBundle', String(buyBundle));
                     localStorage.setItem('muaLinhDuoc_buyKim', String(buyKim));
@@ -3631,6 +3649,9 @@
                     localStorage.setItem('muaLinhDuoc_buyThuy', String(buyThuy));
                     localStorage.setItem('muaLinhDuoc_buyHoa', String(buyHoa));
                     localStorage.setItem('muaLinhDuoc_buyTho', String(buyTho));
+                    localStorage.setItem('muaLinhDuoc_buyLinhPhongThao', String(buyLinhPhongThao));
+                    localStorage.setItem('muaLinhDuoc_buyHuyenVanThao', String(buyHuyenVanThao));
+                    localStorage.setItem('muaLinhDuoc_buyThienDeThao', String(buyThienDeThao));
 
                     saved = true;
                     break;
@@ -7400,6 +7421,9 @@
                 const buyThuy = localStorage.getItem('muaLinhDuoc_buyThuy') === 'true';
                 const buyHoa = localStorage.getItem('muaLinhDuoc_buyHoa') !== 'false';
                 const buyTho = localStorage.getItem('muaLinhDuoc_buyTho') === 'true';
+                const buyLinhPhongThao = localStorage.getItem('muaLinhDuoc_buyLinhPhongThao') === 'true';
+                const buyHuyenVanThao = localStorage.getItem('muaLinhDuoc_buyHuyenVanThao') === 'true';
+                const buyThienDeThao = localStorage.getItem('muaLinhDuoc_buyThienDeThao') === 'true';
 
                 const elements = [];
                 if (buyKim) elements.push('kim');
@@ -7407,6 +7431,9 @@
                 if (buyThuy) elements.push('thuy');
                 if (buyHoa) elements.push('hoa');
                 if (buyTho) elements.push('tho');
+                if (buyLinhPhongThao) elements.push('linh_phong_thao');
+                if (buyHuyenVanThao) elements.push('huyen_van_thao');
+                if (buyThienDeThao) elements.push('thien_de_thao');
 
                 const totalTargetCount = elements.length + (buyBundle ? 1 : 0);
 
@@ -7431,7 +7458,8 @@
                     try {
                         const res = await this.sendPost(`${weburl}wp-json/hh3d/v1/tbc-v2/buy-retail`, {
                             element: elem,
-                            qty: 5
+                            // Linh dược ngũ hành mua theo lô x5; ba loại thảo dược cao cấp mua x1/lần.
+                            qty: ['linh_phong_thao', 'huyen_van_thao', 'thien_de_thao'].includes(elem) ? 1 : 5
                         });
 
                         if (res && res.data && res.data.daily_featured) {

@@ -9061,14 +9061,14 @@
             }
 
             try {
-                const pageUrl = weburl.replace(/\\/+$/, '') + '/nhiem-vu-hang-ngay?hh3d_auto_check=' + Date.now();
+                const pageUrl = weburl.replace(/\/+$/, '') + '/nhiem-vu-hang-ngay?hh3d_auto_check=' + Date.now();
                 const response = await fetch(pageUrl, { credentials: 'include', cache: 'no-store' });
                 if (response.ok) {
                     const html = await response.text();
-                    const block = html.match(/(?:window\\.)?hh3dNvQuick\\s*=\\s*\\{([\\s\\S]*?)\\}\\s*;/);
+                    const block = html.match(/(?:window\.)?hh3dNvQuick\s*=\s*\{([\s\S]*?)\}\s*;/);
                     if (block) {
-                        const countMatch = block[1].match(/doneCount\\s*:\\s*(\\d+)/);
-                        const progressMatch = block[1].match(/totalProgress\\s*:\\s*(\\d+(?:\\.\\d+)?)/);
+                        const countMatch = block[1].match(/doneCount\s*:\s*(\d+)/);
+                        const progressMatch = block[1].match(/totalProgress\s*:\s*(\d+(?:\.\d+)?)/);
                         if (countMatch) {
                             const count = Math.min(4, Math.max(0, Number(countMatch[1])));
                             const progress = { doneCount: count, totalProgress: progressMatch ? Number(progressMatch[1]) : count * 25, source: 'daily-page' };

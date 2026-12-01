@@ -12337,14 +12337,15 @@
         }
 
         async scheduleHoatDongNgay() {
-            const progress = await hoatdongngay.getWebsiteProgress(this.accountId);
-            const completedCount = progress.doneCount;
             const isDone = taskTracker.isTaskDone(this.accountId, 'hoatdongngay');
-            if (isDone && completedCount < 4) {
-                console.log("[Auto] TaskTracker đã đánh dấu hoàn tất; giữ nguyên trạng thái và bỏ qua.");
+            if (isDone) {
+                console.log("[Auto] Hoạt Động Ngày đã nhận đủ phần thưởng, không cần lên lịch.");
                 if (this.hoatdongngayTimeout) clearTimeout(this.hoatdongngayTimeout);
+                loadHH3DProfile().catch(() => { });
                 return;
             }
+            const progress = await hoatdongngay.getWebsiteProgress(this.accountId);
+            const completedCount = progress.doneCount;
             // Tiến độ website là nguồn chính; không dùng bộ đếm localStorage riêng của userscript.
             // Từ 3/4 nhiệm vụ đã đủ điều kiện nhận rương 75%; 4/4 sẽ nhận thêm rương 100%.
             if (completedCount >= 3) {

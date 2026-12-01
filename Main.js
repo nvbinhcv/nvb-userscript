@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.49
+// @name HH3D Auto - v2.4.50
 // @namespace     hh3d-tool
-// @version 2.4.49
+// @version 2.4.50
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -5563,9 +5563,12 @@
             if (!response.ok) throw new Error(`Hoang Vực: API thời gian lỗi HTTP ${response.status}.`);
             const result = await response.json();
             if (!result?.success) throw new Error(this.hvApiError(result));
-            const timestamp = this.hvNormalizeTimestamp(
-                result.data ?? result.next_attack_time ?? result.nextAttackTime
-            );
+            const rawTimestamp = result.data ?? result.next_attack_time ?? result.nextAttackTime;
+            const timestamp = this.hvNormalizeTimestamp(rawTimestamp);
+            // Website trả data=0 khi chưa có lượt đánh trước đó, tức là chưa tồn tại countdown.
+            // Đây là trạng thái hợp lệ cho lượt đầu: trả null để luồng bên dưới đánh ngay,
+            // không coi là lỗi và cũng không tự dựng thời gian VIP/non-VIP.
+            if (timestamp === null && (rawTimestamp === 0 || rawTimestamp === '0')) return null;
             if (timestamp === null) {
                 throw new Error('Hoang Vực: trang và API thời gian đều không trả về timestamp hợp lệ (' + JSON.stringify(result) + ').');
             }
@@ -6181,7 +6184,9 @@
             // Mốc cooldown được lấy trực tiếp từ endpoint trên website.
             const nextTime = await this.hvFetchNextAttackTime();
             const serverNow = this.hvNow(context);
-            if (serverNow >= nextTime) {
+            // Không có timestamp nghĩa là website chưa tạo countdown (lượt đánh đầu tiên).
+            // Các lượt sau vẫn phải chờ đúng countdown website và cộng thêm 1 giây.
+            if (nextTime === null || serverNow >= nextTime) {
                 // Countdown đã kết thúc: chờ thêm đúng 1 giây rồi mới gửi lượt đánh tiếp theo.
                 await new Promise(resolve => setTimeout(resolve, 1000));
                 if (await this.attackHoangVucBoss(boss.id, nonce)) {
@@ -6208,6 +6213,9 @@
                     await new Promise(resolve => setTimeout(resolve, 350));
                     // Sau khi đánh, tải lại HTML để lấy nextAttackMs/serverMs mới nhất từ website.
                     const refreshedNextTime = await this.hvFetchNextAttackTime(true);
+                    if (refreshedNextTime === null) {
+                        throw new Error('Hoang Vực: đã gửi lượt đánh nhưng website chưa trả countdown tiếp theo. Tạm dừng để kiểm tra trạng thái, không tự tính thời gian.');
+                    }
                     taskTracker.adjustTaskTime(accountId, 'hoangvuc', refreshedNextTime);
                     const cooldownMs = Math.max(1000, refreshedNextTime - this.hvNow(this._hvContext));
                     countdownTimer.set('hoangvuc', cooldownMs);

@@ -3385,7 +3385,8 @@
             'muaLinhDuoc_buyMoc',
             'muaLinhDuoc_buyThuy',
             'muaLinhDuoc_buyHoa',
-            'muaLinhDuoc_buyTho'
+            'muaLinhDuoc_buyTho',
+            'muaLinhDuoc_buyDanDuocTM'
         ];
 
         const prefixKeys = [

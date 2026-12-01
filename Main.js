@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.50
+// @name HH3D Auto - v2.4.51
 // @namespace     hh3d-tool
-// @version 2.4.50
+// @version 2.4.51
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -3031,7 +3031,8 @@
                 const buyBundle = localStorage.getItem('muaLinhDuoc_buyBundle') !== 'false'; // mặc định true
                 const buyKim = localStorage.getItem('muaLinhDuoc_buyKim') !== 'false'; // mặc định true
                 const buyMoc = localStorage.getItem('muaLinhDuoc_buyMoc') === 'true'; // mặc định false
-                const buyThuy = localStorage.getItem('muaLinhDuoc_buyThuy') === 'true'; // mặc định false                const buyHoa = localStorage.getItem('muaLinhDuoc_buyHoa') !== 'false'; // mặc định true
+                const buyThuy = localStorage.getItem('muaLinhDuoc_buyThuy') === 'true'; // mặc định false
+                const buyHoa = localStorage.getItem('muaLinhDuoc_buyHoa') !== 'false'; // mặc định true
                 const buyTho = localStorage.getItem('muaLinhDuoc_buyTho') === 'true'; // mặc định false
                 return `
                 <div class="settings-section">

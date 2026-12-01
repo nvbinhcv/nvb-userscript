@@ -6187,8 +6187,13 @@
             // Không có timestamp nghĩa là website chưa tạo countdown (lượt đánh đầu tiên).
             // Các lượt sau vẫn phải chờ đúng countdown website và cộng thêm 1 giây.
             if (nextTime === null || serverNow >= nextTime) {
-                // Countdown đã kết thúc: chờ thêm đúng 1 giây rồi mới gửi lượt đánh tiếp theo.
-                await new Promise(resolve => setTimeout(resolve, 1000));
+                if (nextTime === null) {
+                    // Lượt đầu chưa có countdown: đánh ngay, không chờ thêm.
+                    console.log(`${this.logPrefix} ⚔️ Chưa có countdown từ website; thực hiện lượt đánh đầu tiên ngay.`);
+                } else {
+                    // Từ lượt tiếp theo: countdown website đã kết thúc, chờ thêm đúng 1 giây.
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                }
                 if (await this.attackHoangVucBoss(boss.id, nonce)) {
                     const latestRemaining = this._hvContext?.remainingAttacks;
                     if (latestRemaining === 0 || (!Number.isInteger(latestRemaining) && remainingAttacks <= 1)) {

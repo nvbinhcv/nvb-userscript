@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.55
+// @name HH3D Auto - v2.4.56
 // @namespace     hh3d-tool
-// @version 2.4.55
+// @version 2.4.56
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -7572,16 +7572,29 @@
                             throw new Error('Không lấy được WP Nonce của trang Tông Môn');
                         }
 
-                        let stopForAuth = false;
+                        let stopDanDuoc = false;
                         for (const itemId of priority) {
                             const button = buttonById.get(itemId);
-                            if (!button) continue;
+                            if (!button) {
+                                // Không xác định được trạng thái phẩm ưu tiên: dừng để không mua nhầm phẩm thấp hơn.
+                                console.warn(`${this.logPrefix} Dừng tại ${itemId}: không tìm thấy thông tin lượt mua trên trang Tông Môn; sẽ kiểm tra lại ở lần chạy sau.`);
+                                break;
+                            }
+
                             const remaining = Math.max(0, parseInt(button.getAttribute('data-remaining-uses') || '0', 10) || 0);
-                            if (remaining <= 0 || button.disabled || button.getAttribute('aria-disabled') === 'true') {
-                                console.log(`${this.logPrefix} Bỏ qua ${itemId}: đã hết lượt hoặc chưa mở điều kiện mua.`);
+                            // Hết lượt tháng này thì mới được xét phẩm thấp hơn.
+                            if (remaining <= 0) {
+                                console.log(`${this.logPrefix} ${itemId}: đã hết lượt mua trong tháng, chuyển sang phẩm kế tiếp.`);
                                 continue;
                             }
 
+                            // Còn lượt nhưng đang khóa/chưa đủ điều kiện: dừng hẳn, chờ lần chạy sau.
+                            if (button.disabled || button.getAttribute('aria-disabled') === 'true') {
+                                console.log(`${this.logPrefix} ⏸️ ${itemId} còn lượt nhưng chưa đủ điều kiện mở bán. Dừng tại đây, không mua phẩm thấp hơn; sẽ thử lại ở lần chạy sau.`);
+                                break;
+                            }
+
+                            let itemPurchaseFailed = false;
                             for (let purchaseNo = 0; purchaseNo < remaining; purchaseNo++) {
                                 try {
                                     const purchaseResponse = await originalFetch(`${weburl}wp-json/tong-mon/v1/buy-dan-duoc-tm`, {
@@ -7602,20 +7615,22 @@
                                         showNotification(`✅ ${result.message || `Đã mua ${itemId}`}`, 'success', 3000);
                                     } else {
                                         const message = result?.message || `HTTP ${purchaseResponse.status}`;
-                                        console.warn(`${this.logPrefix} Bỏ qua ${itemId}: ${message}`);
+                                        console.warn(`${this.logPrefix} Dừng tại ${itemId}: ${message}. Không mua phẩm thấp hơn; sẽ thử lại ở lần chạy sau.`);
                                         errorMessages.push(`${itemId}: ${message}`);
-                                        if (purchaseResponse.status === 401 || purchaseResponse.status === 403) {
-                                            stopForAuth = true;
-                                        }
+                                        itemPurchaseFailed = true;
                                         break;
                                     }
                                 } catch (purchaseError) {
                                     console.warn(`${this.logPrefix} Lỗi mua ${itemId}:`, purchaseError);
                                     errorMessages.push(`${itemId}: ${purchaseError.message}`);
+                                    itemPurchaseFailed = true;
                                     break;
                                 }
                             }
-                            if (stopForAuth) break;
+                            if (itemPurchaseFailed) {
+                                stopDanDuoc = true;
+                                break;
+                            }
                         }
 
                         if (boughtDanDuoc > 0) {

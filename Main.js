@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.53
+// @name HH3D Auto - v2.4.55
 // @namespace     hh3d-tool
-// @version 2.4.54
+// @version 2.4.55
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -3056,6 +3056,7 @@
                 const buyLinhPhongThao = localStorage.getItem('muaLinhDuoc_buyLinhPhongThao') === 'true'; // mặc định false
                 const buyHuyenVanThao = localStorage.getItem('muaLinhDuoc_buyHuyenVanThao') === 'true'; // mặc định false
                 const buyThienDeThao = localStorage.getItem('muaLinhDuoc_buyThienDeThao') === 'true'; // mặc định false
+                const buyDanDuocTM = localStorage.getItem('muaLinhDuoc_buyDanDuocTM') === 'true'; // mặc định false
                 return `
                 <div class="settings-section">
                     <h3>Cài đặt Mua Linh Dược & Gói Ngày</h3>
@@ -3066,6 +3067,14 @@
                             <span style="font-weight:bold;color:#f59e0b">📦 Mua Gói Linh Dược Ngày (Daily Bundle)</span>
                         </label>
                         <p class="settings-description">Tự động mua gói linh dược ngày tương ứng với nguyên tố của ngày hôm đó.</p>
+                    </div>
+
+                    <div class="settings-option" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;margin-top:10px">
+                        <label class="settings-checkbox-label">
+                            <input type="checkbox" id="mualinhduoc-buy-dan-duoc-tm" ${buyDanDuocTM ? 'checked' : ''}>
+                            <span style="font-weight:bold;color:#c4b5fd">🏯 Tự động mua Đan Dược Tông Môn</span>
+                        </label>
+                        <p class="settings-description">Mua tất cả lượt còn lại trong tháng, ưu tiên Bát Phẩm → Nhất Phẩm. Phẩm không đủ điều kiện hoặc không đủ Cống Hiến sẽ được bỏ qua để thử phẩm thấp hơn. Website reset lượt theo tháng, tool sẽ tự đọc lại số lượt mới.</p>
                     </div>
 
                     <div class="settings-option" style="border-top:1px solid rgba(255,255,255,0.08);padding-top:10px;margin-top:10px">
@@ -3645,6 +3654,7 @@
                     const buyLinhPhongThao = document.getElementById('mualinhduoc-buy-linh-phong-thao')?.checked ?? false;
                     const buyHuyenVanThao = document.getElementById('mualinhduoc-buy-huyen-van-thao')?.checked ?? false;
                     const buyThienDeThao = document.getElementById('mualinhduoc-buy-thien-de-thao')?.checked ?? false;
+                    const buyDanDuocTM = document.getElementById('mualinhduoc-buy-dan-duoc-tm')?.checked ?? false;
 
                     localStorage.setItem('muaLinhDuoc_buyBundle', String(buyBundle));
                     localStorage.setItem('muaLinhDuoc_buyKim', String(buyKim));
@@ -3655,6 +3665,7 @@
                     localStorage.setItem('muaLinhDuoc_buyLinhPhongThao', String(buyLinhPhongThao));
                     localStorage.setItem('muaLinhDuoc_buyHuyenVanThao', String(buyHuyenVanThao));
                     localStorage.setItem('muaLinhDuoc_buyThienDeThao', String(buyThienDeThao));
+                    localStorage.setItem('muaLinhDuoc_buyDanDuocTM', String(buyDanDuocTM));
 
                     saved = true;
                     break;
@@ -7427,6 +7438,7 @@
                 const buyLinhPhongThao = localStorage.getItem('muaLinhDuoc_buyLinhPhongThao') === 'true';
                 const buyHuyenVanThao = localStorage.getItem('muaLinhDuoc_buyHuyenVanThao') === 'true';
                 const buyThienDeThao = localStorage.getItem('muaLinhDuoc_buyThienDeThao') === 'true';
+                const buyDanDuocTM = localStorage.getItem('muaLinhDuoc_buyDanDuocTM') === 'true';
 
                 const elements = [];
                 if (buyKim) elements.push('kim');
@@ -7438,7 +7450,7 @@
                 if (buyHuyenVanThao) elements.push('huyen_van_thao');
                 if (buyThienDeThao) elements.push('thien_de_thao');
 
-                const totalTargetCount = elements.length + (buyBundle ? 1 : 0);
+                const totalTargetCount = elements.length + (buyBundle ? 1 : 0) + (buyDanDuocTM ? 1 : 0);
 
                 if (totalTargetCount === 0) {
                     showNotification("⚠️ Không có loại Linh Dược hoặc Gói Ngày nào được chọn để mua!", "warning", 4000);
@@ -7519,6 +7531,101 @@
                     } catch (err) {
                         console.error(`${this.logPrefix} Lỗi khi mua Gói Linh Dược Ngày:`, err);
                         errorMessages.push(`Gói Ngày: ${err.message}`);
+                    }
+                }
+
+                // Mua Đan Dược Tông Môn: ưu tiên phẩm cao nhất, dùng API chính thức của website.
+                if (buyDanDuocTM) {
+                    console.log(`${this.logPrefix} Bắt đầu mua Đan Dược Tông Môn theo thứ tự cao xuống thấp...`);
+                    let boughtDanDuoc = 0;
+                    try {
+                        const shopUrl = `${weburl}danh-sach-thanh-vien-tong-mon/?hh3d_auto_dan_duoc=${Date.now()}`;
+                        const pageResponse = await originalFetch(shopUrl, {
+                            method: 'GET',
+                            credentials: 'include',
+                            cache: 'no-store'
+                        });
+                        if (!pageResponse.ok) {
+                            throw new Error(`Không tải được trang Tông Môn (HTTP ${pageResponse.status})`);
+                        }
+                        const shopHtml = await pageResponse.text();
+                        const shopDoc = new DOMParser().parseFromString(shopHtml, 'text/html');
+                        const priority = [
+                            'dan_duoc_bat_pham',
+                            'dan_duoc_that_pham',
+                            'dan_duoc_luc_pham',
+                            'dan_duoc_ngu_pham',
+                            'dan_duoc_tu_pham',
+                            'dan_duoc_tam_pham',
+                            'dan_duoc_nhi_pham',
+                            'dan_duoc_nhat_pham'
+                        ];
+                        const buttons = Array.from(shopDoc.querySelectorAll('.buy-dan-duoc[data-item-id]'));
+                        const buttonById = new Map(buttons.map(button => [button.getAttribute('data-item-id'), button]));
+                        let nonce = await getNonce();
+                        if (!nonce) {
+                            const nonceMatch = shopHtml.match(/"(?:restNonce|nonce)"\s*:\s*"([a-f0-9]+)"/i);
+                            nonce = nonceMatch ? nonceMatch[1] : null;
+                        }
+                        if (!nonce) {
+                            throw new Error('Không lấy được WP Nonce của trang Tông Môn');
+                        }
+
+                        let stopForAuth = false;
+                        for (const itemId of priority) {
+                            const button = buttonById.get(itemId);
+                            if (!button) continue;
+                            const remaining = Math.max(0, parseInt(button.getAttribute('data-remaining-uses') || '0', 10) || 0);
+                            if (remaining <= 0 || button.disabled || button.getAttribute('aria-disabled') === 'true') {
+                                console.log(`${this.logPrefix} Bỏ qua ${itemId}: đã hết lượt hoặc chưa mở điều kiện mua.`);
+                                continue;
+                            }
+
+                            for (let purchaseNo = 0; purchaseNo < remaining; purchaseNo++) {
+                                try {
+                                    const purchaseResponse = await originalFetch(`${weburl}wp-json/tong-mon/v1/buy-dan-duoc-tm`, {
+                                        method: 'POST',
+                                        headers: {
+                                            'X-WP-Nonce': nonce,
+                                            'Accept': 'application/json',
+                                            'Content-Type': 'application/json'
+                                        },
+                                        body: JSON.stringify({ item_id: itemId }),
+                                        credentials: 'include'
+                                    });
+                                    let result = null;
+                                    try { result = await purchaseResponse.json(); } catch (_) {}
+                                    if (purchaseResponse.ok && result && result.success === true) {
+                                        boughtDanDuoc++;
+                                        console.log(`${this.logPrefix} ✅ ${result.message || `Đã mua ${itemId}`}`);
+                                        showNotification(`✅ ${result.message || `Đã mua ${itemId}`}`, 'success', 3000);
+                                    } else {
+                                        const message = result?.message || `HTTP ${purchaseResponse.status}`;
+                                        console.warn(`${this.logPrefix} Bỏ qua ${itemId}: ${message}`);
+                                        errorMessages.push(`${itemId}: ${message}`);
+                                        if (purchaseResponse.status === 401 || purchaseResponse.status === 403) {
+                                            stopForAuth = true;
+                                        }
+                                        break;
+                                    }
+                                } catch (purchaseError) {
+                                    console.warn(`${this.logPrefix} Lỗi mua ${itemId}:`, purchaseError);
+                                    errorMessages.push(`${itemId}: ${purchaseError.message}`);
+                                    break;
+                                }
+                            }
+                            if (stopForAuth) break;
+                        }
+
+                        if (boughtDanDuoc > 0) {
+                            successCount++;
+                            console.log(`${this.logPrefix} Đã mua thành công ${boughtDanDuoc} lượt Đan Dược Tông Môn.`);
+                        } else {
+                            errorMessages.push('Đan Dược Tông Môn: không mua được phẩm nào (có thể đã hết lượt, chưa đủ điều kiện hoặc thiếu Cống Hiến).');
+                        }
+                    } catch (danDuocError) {
+                        console.error(`${this.logPrefix} Lỗi mua Đan Dược Tông Môn:`, danDuocError);
+                        errorMessages.push(`Đan Dược Tông Môn: ${danDuocError.message}`);
                     }
                 }
 

@@ -1209,7 +1209,7 @@
             }
         }
 
-        // --- Fallback: thử fetch trang chính với từng regex ---
+        // --- Fallback 1: thử fetch trang chính với từng regex ---
         for (const regex of regexList) {
             const id = await getSecurityNonce(weburl + '?t', regex);
             if (id) {
@@ -1219,6 +1219,15 @@
             }
         }
 
+        // --- Fallback 2: dùng ID đã lưu nếu DOM và fetch tạm thời không lấy được ---
+        // Chỉ chấp nhận ID dạng số để tránh đọc nhầm dữ liệu hoặc khóa rỗng.
+        const savedAccountId = (localStorage.getItem('hh3d_account_id') || '').trim();
+        if (/^\\d+$/.test(savedAccountId)) {
+            console.warn('[HH3D] ⚠️ Không lấy được account ID từ HTML/fetch; dùng ID đã lưu trong localStorage:', savedAccountId);
+            return savedAccountId;
+        }
+
+        console.error('[HH3D] ❌ Không lấy được account ID từ HTML, fetch hoặc localStorage hợp lệ.');
         return null;
     }
 

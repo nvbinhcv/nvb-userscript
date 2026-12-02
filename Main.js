@@ -1222,7 +1222,7 @@
         // --- Fallback 2: dùng ID đã lưu nếu DOM và fetch tạm thời không lấy được ---
         // Chỉ chấp nhận ID dạng số để tránh đọc nhầm dữ liệu hoặc khóa rỗng.
         const savedAccountId = (localStorage.getItem('hh3d_account_id') || '').trim();
-        if (/^\\d+$/.test(savedAccountId)) {
+        if (/^\d+$/.test(savedAccountId)) {
             console.warn('[HH3D] ⚠️ Không lấy được account ID từ HTML/fetch; dùng ID đã lưu trong localStorage:', savedAccountId);
             return savedAccountId;
         }

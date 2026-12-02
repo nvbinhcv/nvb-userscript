@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.57
+// @name HH3D Auto - v2.4.58
 // @namespace     hh3d-tool
-// @version 2.4.57
+// @version 2.4.58
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -7573,11 +7573,31 @@
                         }
 
                         let stopDanDuoc = false;
+                        const tierNames = {
+                            dan_duoc_bat_pham: 'Bát Phẩm',
+                            dan_duoc_that_pham: 'Thất Phẩm',
+                            dan_duoc_luc_pham: 'Lục Phẩm',
+                            dan_duoc_ngu_pham: 'Ngũ Phẩm',
+                            dan_duoc_tu_pham: 'Tứ Phẩm',
+                            dan_duoc_tam_pham: 'Tam Phẩm',
+                            dan_duoc_nhi_pham: 'Nhị Phẩm',
+                            dan_duoc_nhat_pham: 'Nhất Phẩm'
+                        };
+                        const pillCards = Array.from(shopDoc.querySelectorAll('.dan-duoc-item'));
                         for (const itemId of priority) {
                             const button = buttonById.get(itemId);
                             if (!button) {
-                                // Không xác định được trạng thái phẩm ưu tiên: dừng để không mua nhầm phẩm thấp hơn.
-                                console.warn(`${this.logPrefix} Dừng tại ${itemId}: không tìm thấy thông tin lượt mua trên trang Tông Môn; sẽ kiểm tra lại ở lần chạy sau.`);
+                                // Một số cấp Tông Môn không đủ quyền mua phẩm cao: HTML chỉ hiện
+                                // .not-eligible thay vì nút mua. Đây là khóa theo cấp Tông Môn,
+                                // được phép bỏ qua để xét phẩm thấp hơn (ví dụ Tông Cấp 5 -> Lục Phẩm).
+                                const tierName = tierNames[itemId];
+                                const card = pillCards.find(el => (el.querySelector('.dan-duoc-name')?.textContent || el.textContent || '').includes(tierName));
+                                const lockedText = card?.querySelector('.not-eligible')?.textContent || '';
+                                if (card && /tông môn/i.test(lockedText) && /cấp\s*\d+/i.test(lockedText)) {
+                                    console.log(`${this.logPrefix} ${tierName}: ${lockedText.trim()} — bỏ qua do giới hạn cấp Tông Môn, tiếp tục xét phẩm thấp hơn.`);
+                                    continue;
+                                }
+                                console.warn(`${this.logPrefix} Dừng tại ${itemId}: không tìm thấy nút mua và cũng không xác định được đây là khóa theo cấp Tông Môn; sẽ không mua phẩm thấp hơn để tránh mua sai.`);
                                 break;
                             }
 

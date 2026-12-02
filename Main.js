@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.56
+// @name HH3D Auto - v2.4.57
 // @namespace     hh3d-tool
-// @version 2.4.56
+// @version 2.4.57
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -7646,7 +7646,9 @@
                 }
 
                 if (successCount > 0) {
-                    taskTracker.markTaskDone(accountId, 'muaLinhDuoc');
+                    // Mua Linh Dược có các mặt hàng giới hạn theo ngày/tháng.
+                    // Không đánh dấu hoàn thành toàn bộ nhiệm vụ, để bộ lập lịch tiếp tục
+                    // kiểm tra các mặt hàng còn lượt (đặc biệt Đan Dược Tông Môn) ở lần sau.
                     updateAllQuestButtons().catch(() => {});
                 }
 
@@ -12287,6 +12289,9 @@
                 isTaskDone = true;
             } else if (taskName === 'luyenDan') {
                 isTaskDone = false; // Luyện đan luôn chạy ngầm để hiển thị UI đếm ngược
+            } else if (taskName === 'muaLinhDuoc') {
+                // Mặt hàng có giới hạn theo ngày/tháng; luôn cho phép kiểm tra lại theo chu kỳ.
+                isTaskDone = false;
             } else {
                 isTaskDone = taskTracker.isTaskDone(this.accountId, taskName);
             }
@@ -12365,7 +12370,7 @@
 
             // Hẹn giờ cho lần chạy tiếp theo
             if (this.timeoutIds[taskName]) clearTimeout(this.timeoutIds[taskName]);
-            if (taskName === 'luyenDan' || !taskTracker.isTaskDone(accountId, taskName)) {
+            if (taskName === 'luyenDan' || taskName === 'muaLinhDuoc' || !taskTracker.isTaskDone(accountId, taskName)) {
                 const taskFullName = {
                     hoangvuc: "Hoang Vực",
                     phucloi: "Phúc Lợi",

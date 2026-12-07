@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.59
+// @name HH3D Auto - v2.4.60
 // @namespace     hh3d-tool
-// @version 2.4.59
+// @version 2.4.60
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -1274,7 +1274,6 @@
 
                 hoangvuc: { done: false, nextTime: null },
                 dothach: { betplaced: false, reward_claimed: false, turn: 1 },
-                // luanvo: { battle_joined: false, auto_accept: false, done: false },
                 khoangmach: { done: false, nextTime: null },
                 tienduyen: { last_check: null, done: false },
                 hoatdongngay: { done: false },
@@ -1356,7 +1355,6 @@
         * @param {string} accountId - ID của tài khoản.
         * @param {string} taskName - Tên nhiệm vụ: 'diemdanh', 'thiluyen', 'bicanh', 'phucloi', 'hoangvuc'.
         * @return {object|null} Trả về đối tượng nhiệm vụ hoặc null nếu không tồn tại.
-        * Ví dụ:  getTaskStatus('123', 'luanvo').battle_joined => 'true'
         */
         getTaskStatus(accountId, taskName) {
             const accountData = this.getAccountData(accountId);
@@ -1803,23 +1801,6 @@
             if (quest.hasButton) {
                 buttonHTML = `<button class="quest-action-btn" data-task="${quest.taskId}">${quest.buttonText}</button>`;
             }
-
-            // Custom controls: Luận Võ inline mode + target ID
-            // if (quest.hasCustomControls && quest.taskId === 'luanvo') {
-            //     const lvMode = localStorage.getItem('luanVoChallengeMode') || 'auto';
-            //     const lvTargetId = localStorage.getItem(`luanVoTargetUserId_${accountId}`) || '';
-            //     buttonHTML = `
-            //         <select class="quest-select luanvo-mode-select" title="Chế độ thách đấu">
-            //             <option value="auto" ${lvMode !== 'manual' ? 'selected' : ''}>Tự động</option>
-            //             <option value="manual" ${lvMode === 'manual' ? 'selected' : ''}>Nhập ID</option>
-            //         </select>
-            //         <input type="text" class="quest-input luanvo-target-input" placeholder="ID đối thủ"
-            //                value="${lvTargetId}"
-            //                style="display:${lvMode === 'manual' ? 'inline-block' : 'none'};width:70px">
-            //     ` + buttonHTML;
-            // }
-
-
 
             // Tạo nút extra nếu có
             if (quest.hasExtraButton) {
@@ -2421,26 +2402,6 @@
                 damageToggleBtn.style.color = next ? '#22c55e' : '#9ca3af';
                 damageToggleBtn.textContent = next ? '+15%' : '0%';
                 showNotification(`Tối ưu hóa sát thương: ${next ? '+15%' : '0%'}`, 'info', 1500);
-            });
-        }
-
-
-
-        // Gắn sự kiện Luận Võ inline controls
-        const luanvoModeSel = document.querySelector('.luanvo-mode-select');
-        const luanvoTargetInput = document.querySelector('.luanvo-target-input');
-
-        if (luanvoModeSel) {
-            luanvoModeSel.addEventListener('change', () => {
-                const isManual = luanvoModeSel.value === 'manual';
-                if (luanvoTargetInput) luanvoTargetInput.style.display = isManual ? 'inline-block' : 'none';
-                localStorage.setItem('luanVoChallengeMode', luanvoModeSel.value);
-            });
-        }
-
-        if (luanvoTargetInput) {
-            luanvoTargetInput.addEventListener('input', () => {
-                localStorage.setItem(`luanVoTargetUserId_${accountId}`, luanvoTargetInput.value);
             });
         }
 
@@ -3386,7 +3347,6 @@
             'luyenDanSelectedFriendIds',
             'reservebicanhAttacks',
             'bicanhSocketEnabled',
-            'luanVoChallengeMode',
             'dice-roll-choice',
             'tienduyen-choice',
             'muaLinhDuoc_buyBundle',
@@ -3401,7 +3361,6 @@
         const prefixKeys = [
             'khoangmach_selected_mine_',
             'khoangmach_leave_mine_to_claim_reward_',
-            'luanVoTargetUserId_',
             'luyenDanLastProgress_',
             'reserve',
             'SocketEnabled',
@@ -3777,7 +3736,8 @@
             if (!this.questionDataCache || !this.questionDataCache.questions) return;
             const builtinAnswers = {
                 'Man Hồ Tử trong phim "Phàm Nhân Tu Tiên" tu luyện công pháp nào?': 'Thác Thiên Ma Công',
-                'Lâm Thất Dạ là nhân vật trong bộ phim hoạt hình trung quốc nào sau đây ?': 'Trảm thần'
+                'Lâm Thất Dạ là nhân vật trong bộ phim hoạt hình trung quốc nào sau đây ?': 'Trảm thần',
+                'Lâm Thất Dạ là nhân vật trong bộ hoạt hình trung quốc nào sau đây ?': 'Trảm thần'
             };
             Object.assign(this.questionDataCache.questions, builtinAnswers);
         }
@@ -12110,7 +12070,6 @@
             const autoPhucLoi = localStorage.getItem('autoPhucLoi') !== '0';
             const autoHoangVuc = localStorage.getItem('autoHoangVuc') !== '0';
             const autoBiCanh = localStorage.getItem('autoBiCanh') !== '0';
-            const autoLuanVo = localStorage.getItem('autoLuanVo') !== '0';
             const autoDoThach = localStorage.getItem('autoDoThach') !== '0';
             const autoKhoangMach = localStorage.getItem('autoKhoangMach') !== '0';
             const autoLuyenDan = localStorage.getItem('autoLuyenDan') !== '0';
@@ -12439,27 +12398,6 @@
             const secMatch = str.match(/(\d+)\s*giây/);
             if (secMatch) s = parseInt(secMatch[1]);
             return h * 3600000 + m * 60000 + s * 1000;
-        }
-
-        async scheduleLuanVo() {
-            const isDone = taskTracker.isTaskDone(this.accountId, 'luanvo');
-            if (isDone) {
-                if (this.luanvoTimeout) clearTimeout(this.luanvoTimeout);
-                return;
-            }
-            await luanvo.startLuanVo();
-            let timeTo21h = new Date();
-            timeTo21h.setHours(21, 1, 0, 0);
-            const delay = timeTo21h.getTime() - Date.now();
-            console.log(`[Auto] Lên lịch Luận Võ vào lúc 00:01. Thời gian chờ: ${delay}ms.`);
-            if (this.luanvoTimeout) clearTimeout(this.luanvoTimeout);
-            if (delay < 0) {
-                await luanvo.thueTieuViem();
-                await luanvo.doLuanVo(true);
-            } else {
-                countdownTimer.set('luanvo', delay);
-                this.luanvoTimeout = setTimeout(() => this.scheduleLuanVo(), delay);
-            }
         }
 
         async scheduleDoThach() {
@@ -13359,7 +13297,6 @@
     const vandap = new VanDap();
     const dothach = new DoThach();
     const hoangvuc = new HoangVuc();
-    // const luanvo = new LuanVo();
     const bicanh = new BiCanh();
     const bicanhhiente = new BiCanhHienTe();
     const khoangmach = new KhoangMach();

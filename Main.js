@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.60
+// @name HH3D Auto - v2.4.61
 // @namespace     hh3d-tool
-// @version 2.4.60
+// @version 2.4.61
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -8459,11 +8459,16 @@
                         showNotification('[Khoáng mạch] Không xác định được loại mỏ để tính Tu Vi. Tạm thời không nhận thưởng.', 'warn');
                         break;
                     }
-                    const expectedTuVi = tuViPerMinute * rewardMinutes;
+                    // Nếu tài khoản bật Chế độ VIP trong Cài đặt chung, phần thưởng Tu Vi thực nhận sẽ x2.
+                    // Dùng cùng công tắc generalVipMode của tài khoản để dự đoán đúng trước khi nhận.
+                    const isVipAccount = localStorage.getItem('generalVipMode') === 'true';
+                    const vipMultiplier = isVipAccount ? 2 : 1;
+                    const baseExpectedTuVi = tuViPerMinute * rewardMinutes;
+                    const expectedTuVi = baseExpectedTuVi * vipMultiplier;
                     const threshold = dailyProgress.limit * 0.9;
                     const afterClaim = dailyProgress.current + expectedTuVi;
 
-                    console.log(`${this.logPrefix} Tu Vi/ngày: ${dailyProgress.current}/${dailyProgress.limit}; dự kiến +${expectedTuVi}; sau nhận ${afterClaim}; ngưỡng 90%: ${threshold}.`);
+                    console.log(`${this.logPrefix} Tu Vi/ngày: ${dailyProgress.current}/${dailyProgress.limit}; phần thưởng cơ bản +${baseExpectedTuVi}; VIP x${vipMultiplier}; dự kiến thực nhận +${expectedTuVi}; sau nhận ${afterClaim}; ngưỡng 90%: ${threshold}.`);
                     if (afterClaim > threshold) {
                         showNotification(`[Khoáng mạch] Chưa nhận thưởng để giữ giới hạn 90% Tu Vi/ngày.<br>Hiện tại: <b>${dailyProgress.current}/${dailyProgress.limit}</b><br>Dự kiến nhận: <b>+${expectedTuVi} Tu Vi</b><br>Sau nhận: <b>${afterClaim}</b> / Ngưỡng: <b>${threshold}</b><br>Tool tiếp tục ở lại mỏ, không rời mỏ và không gọi API nhận thưởng.`, 'warn');
                         break;

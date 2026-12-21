@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.63
+// @name HH3D Auto - v2.4.64
 // @namespace     hh3d-tool
-// @version 2.4.63
+// @version 2.4.64
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -7996,6 +7996,147 @@
             };
         }
 
+        // Tạo mã wr giống giao diện Khoáng Mạch của website.
+        buildMineFingerprint() {
+            let kmd = '';
+            try { kmd = localStorage.getItem('kmd') || ''; } catch (_) {}
+            if (!/^[0-9a-f]{16}$/i.test(kmd)) {
+                const cookieMatch = document.cookie.match(/(?:^|;\\s*)kmd=([0-9a-f]{16})/i);
+                kmd = cookieMatch ? cookieMatch[1] : '';
+            }
+            if (!/^[0-9a-f]{16}$/i.test(kmd)) {
+                const bytes = new Uint8Array(8);
+                try {
+                    crypto.getRandomValues(bytes);
+                    kmd = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+                } catch (_) {
+                    kmd = Array.from({ length: 16 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+                }
+            }
+            try { localStorage.setItem('kmd', kmd); } catch (_) {}
+            try {
+                document.cookie = 'kmd=' + kmd + ';path=/;max-age=31536000;SameSite=Lax' + (location.protocol === 'https:' ? ';Secure' : '');
+            } catch (_) {}
+
+            const parts = [];
+            try {
+                parts.push(navigator.hardwareConcurrency || 0, navigator.deviceMemory || 0,
+                    navigator.platform || '', navigator.maxTouchPoints || 0);
+            } catch (_) {}
+            try {
+                parts.push(screen.width + 'x' + screen.height + 'x' + screen.colorDepth,
+                    window.devicePixelRatio || 1);
+            } catch (_) {}
+            try {
+                parts.push(Intl.DateTimeFormat().resolvedOptions().timeZone || '', new Date().getTimezoneOffset());
+            } catch (_) {}
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 220;
+                canvas.height = 40;
+                const ctx = canvas.getContext('2d');
+                ctx.textBaseline = 'top';
+                ctx.font = '15px Arial';
+                ctx.fillStyle = '#069';
+                ctx.fillRect(100, 1, 60, 20);
+                ctx.fillStyle = '#f60';
+                ctx.fillText('Khoáng Mạch ⛏ 2026', 2, 15);
+                ctx.fillStyle = 'rgba(102,204,0,0.7)';
+                ctx.fillText('Khoáng Mạch ⛏ 2026', 4, 17);
+                parts.push(canvas.toDataURL());
+            } catch (_) {}
+            try {
+                const glCanvas = document.createElement('canvas');
+                const gl = glCanvas.getContext('webgl');
+                const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
+                if (ext) parts.push(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL),
+                    gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+            } catch (_) {}
+
+            const source = parts.join('|');
+            const fnv = (value, seed) => {
+                let hash = seed >>> 0;
+                for (let i = 0; i < value.length; i++) {
+                    hash ^= value.charCodeAt(i);
+                    hash = Math.imul(hash, 0x1000193) >>> 0;
+                }
+                return ('0000000' + hash.toString(16)).slice(-8);
+            };
+            return kmd + '.' + fnv(source, 0x811c9dc5) + fnv(source, 0xdeadbeef);
+        }
+
+        // Tính proof-of-work theo SHA-256 rút gọn đúng thuật toán website sử dụng.
+        async solveMineChallenge(challenge) {
+            const c = String(challenge?.c || '');
+            const difficulty = Number(challenge?.d) | 0;
+            if (!c || difficulty <= 0 || difficulty > 30) {
+                throw new Error('Thử thách xác minh Khoáng Mạch không hợp lệ.');
+            }
+            const K = [1116352408,1899447441,3049323471,3921009573,961987163,1508970993,2453635748,2873633221,3624381080,310598401,607225278,1426881987,1925078388,2162078206,2614888103,3248222580,3835390401,4022224774,264347078,604807628,770255983,1249150122,1555081692,1996064986,2554220882,2821834349,2952996808,3210313671,3336571891,3584528711,113926993,338241895,666307205,773529912,1294757372,1396182291,1695183700,1986661051,2177026350,2456956037,2730485921,2820302411,3259730800,3345764771,3516065817,3600352804,4094571909,275423344,430227734,506948616,659060556,883997877,958139571,1322822218,1537002063,1747873779,1955562222,2024104815,2227730452,2361852424,2428436474,2756734187,3204031479,3329325298];
+            const W = new Int32Array(64);
+            const first32 = str => {
+                const n = str.length;
+                let a,b,cc,d,e,f,g,h,t1,t2,x,y;
+                W.fill(0, 0, 16);
+                for (let i = 0; i < n; i++) W[i >> 2] |= str.charCodeAt(i) << (24 - 8 * (i & 3));
+                W[n >> 2] |= 128 << (24 - 8 * (n & 3));
+                W[15] = n * 8;
+                for (let i = 16; i < 64; i++) {
+                    x = W[i - 15]; y = W[i - 2];
+                    W[i] = (((x >>> 7 | x << 25) ^ (x >>> 18 | x << 14) ^ (x >>> 3)) +
+                        W[i - 16] + ((y >>> 17 | y << 15) ^ (y >>> 19 | y << 13) ^ (y >>> 10)) + W[i - 7]) | 0;
+                }
+                a=1779033703; b=3144134277|0; cc=1013904242; d=2773480762|0;
+                e=1359893119; f=2600822924|0; g=528734635; h=1541459225;
+                for (let i = 0; i < 64; i++) {
+                    t1 = (h + ((e >>> 6 | e << 26) ^ (e >>> 11 | e << 21) ^ (e >>> 25 | e << 7)) +
+                        (e & f ^ ~e & g) + K[i] + W[i]) | 0;
+                    t2 = (((a >>> 2 | a << 30) ^ (a >>> 13 | a << 19) ^ (a >>> 22 | a << 10)) +
+                        (a & b ^ a & cc ^ b & cc)) | 0;
+                    h=g; g=f; f=e; e=(d+t1)|0; d=cc; cc=b; b=a; a=(t1+t2)|0;
+                }
+                return (1779033703 + a) >>> 0;
+            };
+            const started = Date.now();
+            const cap = Math.pow(2, Math.min(difficulty, 24) + 4);
+            const shift = 32 - difficulty;
+            let i = 0;
+            while (i < cap && Date.now() - started <= 20000) {
+                const end = Math.min(i + 3000, cap);
+                for (; i < end; i++) {
+                    // Website ghép: số thử + ":" + c + salt.
+                    const input = String(i) + ':' + c + '0598e605';
+                    if ((first32(input) >>> shift) === 0) {
+                        return { x: String(i), ms: Date.now() - started };
+                    }
+                }
+                await new Promise(resolve => setTimeout(resolve, 0));
+            }
+            throw new Error('Tính mã xác minh Khoáng Mạch quá thời gian; chưa gửi yêu cầu vào mỏ.');
+        }
+
+        async requestMineEntry(mineId, nonce, token) {
+            const post = async payload => {
+                const response = await fetch(this.ajaxUrl, {
+                    method: 'POST', headers: this.headers,
+                    body: new URLSearchParams(payload), credentials: 'include'
+                });
+                return response.json();
+            };
+            const action = hData && hData.act ? hData.act.kmEnter : 'enter_mine';
+            const wr = this.buildMineFingerprint();
+            const base = {
+                action, mine_id: String(mineId), security_token: token,
+                security: nonce, erz: '1', wr
+            };
+            const first = await post(base);
+            const challenge = first?.data?.erz;
+            if (!first?.success || !challenge || typeof challenge !== 'object') return first;
+
+            const proof = await this.solveMineChallenge(challenge);
+            return await post({ ...base, wb: proof.x, jqi: String(proof.ms) });
+        }
+
         async enterMine(mineId) {
             // Lấy nonce
             const nonce = await this.#getNonce('enter_mine');
@@ -8026,7 +8167,7 @@
                 return false;
             }
             try {
-                const d = await post({ action: hData && hData.act ? hData.act.kmEnter : 'enter_mine', mine_id: mineId, security_token: this.securityToken, security: nonce });
+                const d = await this.requestMineEntry(mineId, nonce, this.securityToken);
 
                 if (d.success) {
                     showNotification(d.data.message, 'success');
@@ -8085,18 +8226,9 @@
             try {
                 const nonce = await this.#getNonce('enter_mine');
                 if (!nonce) return { success: false, message: 'Không lấy được nonce vào mỏ.' };
-                const token = await getSecurityToken(this.khoangMachUrl);
+                const token = await getSecurityToken(this.khoangMachUrl, true);
                 if (!token) return { success: false, message: 'Không lấy được security_token.' };
-                const payload = new URLSearchParams({
-                    action: hData && hData.act ? hData.act.kmEnter : 'enter_mine',
-                    mine_id: String(mineId),
-                    security_token: token,
-                    security: nonce
-                });
-                const response = await fetch(this.ajaxUrl, {
-                    method: 'POST', headers: this.headers, body: payload, credentials: 'include'
-                });
-                const data = await response.json();
+                const data = await this.requestMineEntry(mineId, nonce, token);
                 if (data && data.success) {
                     return { success: true, message: data.data?.message || 'Đã gửi yêu cầu vào mỏ thành công.' };
                 }

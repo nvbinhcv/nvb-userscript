@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.61
+// @name HH3D Auto - v2.4.62
 // @namespace     hh3d-tool
-// @version 2.4.61
+// @version 2.4.62
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -8134,20 +8134,10 @@
 
         async getUsersInMine(mineId) {
 
-            // --- 1. Lấy 'security' nonce (giữ logic cache của bạn) ---
-            let nonce = '';
-            if (this.getUsersInMineNonce) {
-                nonce = this.getUsersInMineNonce;
-                console.log(`${this.logPrefix} 🗄️ Dùng 'security' nonce từ cache.`);
-            } else {
-                console.log(`${this.logPrefix} ▶️ Cache nonce không có, tải mới...`);
-                // Giả định this.#getNonce là hàm private của class bạn
-                nonce = await this.#getNonce('get_users_in_mine');
-
-                if (nonce) {
-                    this.getUsersInMineNonce = nonce; // lưu lại để dùng lần sau
-                }
-            }
+            // KMN cấp nonce riêng cho từng action và có thể thay đổi theo phiên.
+            // Luôn lấy nonce mới trước khi đọc danh sách người trong mỏ để tránh dùng nonce cũ.
+            const nonce = await this.#getNonce('get_users_in_mine');
+            if (nonce) this.getUsersInMineNonce = nonce;
 
             //Nếu page hiện tại là khoáng mạch thì lấy thẳng token từ đó
             // this.securityToken = await getSecurityToken(this.khoangMachUrl);
@@ -8459,16 +8449,22 @@
                         showNotification('[Khoáng mạch] Không xác định được loại mỏ để tính Tu Vi. Tạm thời không nhận thưởng.', 'warn');
                         break;
                     }
-                    // Nếu tài khoản bật Chế độ VIP trong Cài đặt chung, phần thưởng Tu Vi thực nhận sẽ x2.
-                    // Dùng cùng công tắc generalVipMode của tài khoản để dự đoán đúng trước khi nhận.
-                    const isVipAccount = localStorage.getItem('generalVipMode') === 'true';
+                    // Ưu tiên trạng thái VIP thật do API Khoáng Mạch trả về (myInfo.is_vip).
+                    // Đồng thời giữ công tắc Chế độ VIP trong cài đặt làm phương án dự phòng.
+                    // API có thể trả chuỗi như "short-term", "medium-term", "vip-1y" thay vì true.
+                    const vipStatus = myInfo?.is_vip;
+                    const vipStatusText = String(vipStatus ?? '').trim().toLowerCase();
+                    const serverSaysVip = vipStatus !== false && vipStatus != null &&
+                        vipStatusText !== '' && !['0', 'false', 'none', 'no'].includes(vipStatusText);
+                    const vipSwitchEnabled = localStorage.getItem('generalVipMode') === 'true';
+                    const isVipAccount = serverSaysVip || vipSwitchEnabled;
                     const vipMultiplier = isVipAccount ? 2 : 1;
                     const baseExpectedTuVi = tuViPerMinute * rewardMinutes;
                     const expectedTuVi = baseExpectedTuVi * vipMultiplier;
                     const threshold = dailyProgress.limit * 0.9;
                     const afterClaim = dailyProgress.current + expectedTuVi;
 
-                    console.log(`${this.logPrefix} Tu Vi/ngày: ${dailyProgress.current}/${dailyProgress.limit}; phần thưởng cơ bản +${baseExpectedTuVi}; VIP x${vipMultiplier}; dự kiến thực nhận +${expectedTuVi}; sau nhận ${afterClaim}; ngưỡng 90%: ${threshold}.`);
+                    console.log(`${this.logPrefix} Tu Vi/ngày: ${dailyProgress.current}/${dailyProgress.limit}; VIP API: ${vipStatusText || 'không có dữ liệu'}; công tắc VIP: ${vipSwitchEnabled ? 'bật' : 'tắt'}; phần thưởng cơ bản +${baseExpectedTuVi}; hệ số VIP x${vipMultiplier}; dự kiến thực nhận +${expectedTuVi}; sau nhận ${afterClaim}; ngưỡng 90%: ${threshold}.`);
                     if (afterClaim > threshold) {
                         showNotification(`[Khoáng mạch] Chưa nhận thưởng để giữ giới hạn 90% Tu Vi/ngày.<br>Hiện tại: <b>${dailyProgress.current}/${dailyProgress.limit}</b><br>Dự kiến nhận: <b>+${expectedTuVi} Tu Vi</b><br>Sau nhận: <b>${afterClaim}</b> / Ngưỡng: <b>${threshold}</b><br>Tool tiếp tục ở lại mỏ, không rời mỏ và không gọi API nhận thưởng.`, 'warn');
                         break;

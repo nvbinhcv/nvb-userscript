@@ -936,11 +936,13 @@
     * @returns {Promise<string|null>} - Một Promise sẽ resolve với token, hoặc null nếu thất bại.
     */
 
-    async function getSecurityToken(url) {
+    async function getSecurityToken(url, forceRefresh = false) {
         const logPrefix = "[SecurityTokenFetcher]";
         const targetUrl = url ? url.trim() : null;
 
-        if (cachedSecurityToken && (!targetUrl || fetchedUrlsCache.has(targetUrl))) {
+        // Một số action Khoáng Mạch yêu cầu securityToken mới theo phiên/trang.
+        // Khi forceRefresh=true, bỏ qua cache và đọc lại HTML từ máy chủ.
+        if (!forceRefresh && cachedSecurityToken && (!targetUrl || fetchedUrlsCache.has(targetUrl))) {
             console.log(`${logPrefix} ⚡ Sử dụng Security Token đã cache: ${cachedSecurityToken.substring(0, 8)}... (URL: ${targetUrl || 'trang hiện tại'})`);
             return cachedSecurityToken;
         }
@@ -8017,7 +8019,12 @@
                 });
                 return r.json();
             };
-            this.securityToken = await getSecurityToken(this.khoangMachUrl);
+            // Vào mỏ phải dùng securityToken mới, không dùng token đã cache từ lần tải trước.
+            this.securityToken = await getSecurityToken(this.khoangMachUrl, true);
+            if (!this.securityToken) {
+                showNotification('Không lấy được securityToken mới cho Khoáng Mạch. Hãy tải lại trang rồi thử lại.', 'error');
+                return false;
+            }
             try {
                 const d = await post({ action: hData && hData.act ? hData.act.kmEnter : 'enter_mine', mine_id: mineId, security_token: this.securityToken, security: nonce });
 

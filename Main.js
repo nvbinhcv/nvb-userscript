@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.66
+// @name HH3D Auto - v2.4.67
 // @namespace     hh3d-tool
-// @version 2.4.66
+// @version 2.4.67
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -8127,14 +8127,23 @@
             const wr = this.buildMineFingerprint();
             const base = {
                 action, mine_id: String(mineId), security_token: token,
-                security: nonce, erz: '1', wr
+                security: nonce, wr
             };
-            const first = await post(base);
+
+            // Bước 1: yêu cầu website cấp thử thách. Chỉ request này mới có erz=1.
+            const first = await post({ ...base, erz: '1' });
             const challenge = first?.data?.erz;
             if (!first?.success || !challenge || typeof challenge !== 'object') return first;
 
+            // Bước 2: gửi lời giải đúng định dạng HAR vào mỏ thành công.
+            // Tuyệt đối không gửi lại erz=1 ở đây, nếu không website tạo thử thách mới
+            // thay vì xác minh wb/jqi và sẽ lặp challenge đến khi trả km_reload.
             const proof = await this.solveMineChallenge(challenge);
-            return await post({ ...base, wb: proof.x, jqi: String(proof.ms) });
+            return await post({
+                ...base,
+                wb: proof.x,
+                jqi: String(proof.ms)
+            });
         }
 
         async enterMine(mineId) {
@@ -8174,7 +8183,7 @@
                     return true;
                 }
                 console.log(`${this.logPrefix} ❌ Vào mỏ thất bại:`, JSON.stringify(d));
-                const msg = d.data.message || 'Lỗi vào mỏ.';
+                const msg = d?.data?.message || d?.message || 'Lỗi vào mỏ.';
 
                 if (msg.includes('đạt đủ thưởng ngày')) {
                     taskTracker.markTaskDone(accountId, 'khoangmach');

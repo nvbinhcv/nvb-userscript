@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name HH3D Auto - v2.4.64
+// @name HH3D Auto - v2.4.65
 // @namespace     hh3d-tool
-// @version 2.4.64
+// @version 2.4.65
 // @updateURL     https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @downloadURL   https://raw.githubusercontent.com/nvbinhcv/nvb-userscript/main/Main.js
 // @description   HH3D Auto with local Multi Account Manager group commands
@@ -8001,7 +8001,7 @@
             let kmd = '';
             try { kmd = localStorage.getItem('kmd') || ''; } catch (_) {}
             if (!/^[0-9a-f]{16}$/i.test(kmd)) {
-                const cookieMatch = document.cookie.match(/(?:^|;\\s*)kmd=([0-9a-f]{16})/i);
+                const cookieMatch = document.cookie.match(/(?:^|;\s*)kmd=([0-9a-f]{16})/i);
                 kmd = cookieMatch ? cookieMatch[1] : '';
             }
             if (!/^[0-9a-f]{16}$/i.test(kmd)) {
